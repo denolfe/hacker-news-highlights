@@ -121,6 +121,16 @@ describe('adjustPronunciation', () => {
   })
 
   test.each([
+    ['Source: Kimi.', 'Source: kimmy.'],
+    ['DeepSeek, GLM, and Kimi.', 'DeepSeek, GLM, and kimmy.'],
+    ['Kimi’s larger models', 'kimmy’s larger models'],
+    ['Kimi K3.1 Pro', 'kimmy K3-point-1 Pro'],
+    ['Kimigayo', 'Kimigayo'], // no change
+  ])('pronounces Kimi as "kimmy": %s', (input, expected) => {
+    expect(adjustPronunciation(input)).toBe(expected)
+  })
+
+  test.each([
     ['gpt-5.2', 'gpt-5-point-2'], // case insensitive
     ['v1.2', 'v1-point-2'],
     ['Python 3.9', 'Python 3-point-9'],
