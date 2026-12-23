@@ -1,8 +1,8 @@
 # Raspberry Pi Trigger
 
-GitHub `schedule` events can start many hours late or not at all. A systemd timer on a Raspberry Pi calls `workflow_dispatch` at 5:00am ET instead, and dispatch events start within seconds. The `schedule` cron in `generate-podcast.yml` stays as a backup. Whichever run comes second exits early once today's episode exists.
+GitHub `schedule` events can start many hours late or not at all. A systemd timer on a Raspberry Pi calls `workflow_dispatch` at 5:00am ET instead, and dispatch events start within seconds. The workflow has no `schedule` trigger, so when the Pi does not dispatch, there is no episode until a manual run. Any later run that day exits early once today's episode exists.
 
-5:00am ET leaves 90 minutes before the 6:30am ET release for one manual rerun. HN is quiet overnight ET, so the top 10 changes little between about 00:45 and 05:00 ET. A later snapshot is slightly more settled (more of each story's eventual discussion has happened).
+5:00am ET leaves 90 minutes before the 6:30am ET release for one manual rerun. HN is quiet overnight ET, so the top 10 changes little between midnight and 05:00 ET. A later snapshot is slightly more settled (more of each story's eventual discussion has happened).
 
 ```
 Pi: podcast-trigger.timer (5:00am America/New_York, Persistent=true)
@@ -10,10 +10,6 @@ Pi: podcast-trigger.timer (5:00am America/New_York, Persistent=true)
        └─ curl POST /actions/workflows/generate-podcast.yml/dispatches
             inputs: skip_publish=false, voice_service=elevenlabs, scheduled_release=true
             └─ GitHub-hosted runner -> Transistor scheduled publish at 6:30am ET
-
-GitHub: schedule cron (05:47 UTC = 00:47 EST, usually hours late)
-  └─ same workflow; late: queued behind the Pi run, then skips
-                    on time: runs first, then the Pi run skips
 ```
 
 Unit files and install script: `deploy/pi/`

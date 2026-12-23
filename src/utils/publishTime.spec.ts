@@ -25,7 +25,7 @@ describe('getScheduledPublishTime', () => {
     expect(result.toISOString()).toBe('2026-11-01T11:30:00.000Z')
   })
 
-  it('is in the future relative to an early-morning cron firing', () => {
+  it('is in the future relative to an early-morning run', () => {
     const now = new Date('2026-07-15T05:47:00Z')
     expect(getScheduledPublishTime(now).getTime()).toBeGreaterThan(now.getTime())
   })

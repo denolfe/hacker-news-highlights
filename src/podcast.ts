@@ -162,7 +162,7 @@ export async function findEpisodeForToday(): Promise<EpisodeListEntry | undefine
  * Release instruction for a target time, or immediate release when there is none.
  *
  * Transistor rejects `scheduled` with a published_at in the past (HTTP 400),
- * which delayed cron delivery causes. Publishing with a past published_at is
+ * which a run that ends after the target time causes. Publishing with a past published_at is
  * supported, so a missed target releases now while keeping the intended
  * timestamp for a consistent release time in the feed.
  */
