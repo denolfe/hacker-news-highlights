@@ -185,8 +185,8 @@ async function main() {
   const shouldPublish =
     !args.preview && args.audio !== false && (args.publish ?? Boolean(process.env.CI))
 
-  // Multiple triggers fire per day (Pi dispatch plus backup cron); whichever
-  // runs second exits cleanly before spending anything on summaries or TTS.
+  // Pi retries and manual reruns can start several runs per day; any run after
+  // the first exits cleanly before spending anything on summaries or TTS.
   if (shouldPublish) {
     const existing = await findEpisodeForToday()
     if (existing) {
@@ -247,7 +247,7 @@ async function main() {
         audioFilePath: EPISODE_OUTPUT,
         title,
         showNotes,
-        // Cron and Pi-dispatched runs release at a consistent 6:30am ET; other manual runs publish immediately
+        // Pi-dispatched runs release at a consistent 6:30am ET; other manual runs publish immediately
         publishAt: process.env.SCHEDULED_RELEASE === 'true' ? getScheduledPublishTime() : undefined,
       })
     } else {

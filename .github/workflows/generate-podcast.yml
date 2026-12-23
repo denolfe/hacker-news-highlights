@@ -32,16 +32,11 @@ on:
         default: 'false'
         type: boolean
 
-  schedule:
-    # Backup for the Pi trigger (docs/raspberry-pi-trigger.md); GitHub cron runs hours late.
-    # Whichever run creates today's episode first wins; the other exits 0.
-    - cron: '47 5 * * *'
-
 permissions:
   contents: read
   actions: write # for caching
 
-# Queue overlapping Pi and cron runs so the second sees the first's episode
+# Queue overlapping runs (Pi retries, manual reruns) so the later one sees the earlier one's episode
 concurrency:
   group: generate-podcast-${{ github.ref }}
   cancel-in-progress: false
@@ -94,7 +89,7 @@ jobs:
           # Only main publishes; manual runs on other branches never do
           SKIP_PUBLISH: ${{ github.ref != 'refs/heads/main' || github.event.inputs.skip_publish }}
           VIDEO: ${{ github.event.inputs.video || 'false' }}
-          SCHEDULED_RELEASE: ${{ github.event_name == 'schedule' || inputs.scheduled_release }}
+          SCHEDULED_RELEASE: ${{ inputs.scheduled_release }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ELEVEN_LABS_API_KEY: ${{ secrets.ELEVEN_LABS_API_KEY }}
           DEBUG: ${{ github.event.inputs.debug }}
