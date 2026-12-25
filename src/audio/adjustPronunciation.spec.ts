@@ -144,6 +144,20 @@ describe('adjustPronunciation', () => {
   })
 
   test.each([
+    ['Title: Paged Out Issue #10 [pdf].', 'Title: Paged Out Issue number 10 [pdf].'],
+    ['the #1 story', 'the number 1 story'],
+    ['PR (#123)', 'PR (number 123)'],
+    ['Issue #10, released', 'Issue number 10, released'],
+    ['C# 10', 'C-Sharp 10'], // language name, not a number sign
+    ['#1e1e1e', '#1e1e1e'], // hex color, no change
+    ['#000000', '#000000'], // hex color, no change
+    ['example.com/page#10', 'example.com/page#10'], // URL fragment, no change
+    ['#hashtag', '#hashtag'], // no change
+  ])('reads "#" before a number as "number": %s', (input, expected) => {
+    expect(adjustPronunciation(input)).toBe(expected)
+  })
+
+  test.each([
     ['gpt-5.2', 'gpt-5-point-2'], // case insensitive
     ['v1.2', 'v1-point-2'],
     ['Python 3.9', 'Python 3-point-9'],
