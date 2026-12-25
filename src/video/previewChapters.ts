@@ -25,11 +25,21 @@ export const PREVIEW_CHAPTERS: VideoChapter[] = [
     type: 'intro',
     start: 0,
     end: 9,
-    storyPreviews: [
-      { title: '430k-year-old Wooden Tools', source: 'NY Times', image: picture('nytimes') },
-      { title: 'Ask HN: A story without an image', source: 'Hacker News', image: null },
-      { title: 'Introducing Prism', source: 'openai.com', image: picture('openai') },
+    dateLabel: 'Thursday, December 24',
+    stories: [
+      { title: '430k-year-old Wooden Tools', image: picture('nytimes') },
+      { title: 'Ask HN: A story without an image', image: null },
+      { title: 'Introducing Prism', image: picture('openai') },
     ],
+    scenes: {
+      listAt: 1.5,
+      highlights: [
+        { row: 0, at: 3 },
+        { row: 1, at: 4.4 },
+        { row: 2, at: 5.7 },
+      ],
+      leaveAt: 6.9,
+    },
   },
   {
     type: 'story',

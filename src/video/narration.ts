@@ -11,7 +11,7 @@ const SENTENCE_BREAK = /(?<=[.!?]["”]?)\s+(?=[A-Z"“])/
 
 /** Splits the spoken text of a story into sentences and finds its sections. */
 export function parseNarration(spokenText: string): Narration {
-  const sentences = spokenText.replace(/\s+/g, ' ').trim().split(SENTENCE_BREAK)
+  const sentences = splitSentences(spokenText)
   const sourceIndex = sentences.findIndex(sentence => sentence.startsWith('Source:'))
   const firstComment = sentences.findIndex(sentence => sentence.startsWith('In the comments'))
 
@@ -28,4 +28,8 @@ export function parseNarration(spokenText: string): Narration {
             .filter(index => !sentences[index].startsWith('Overall'))
             .slice(0, MAX_QUOTES),
   }
+}
+
+export function splitSentences(spokenText: string): string[] {
+  return spokenText.replace(/\s+/g, ' ').trim().split(SENTENCE_BREAK)
 }

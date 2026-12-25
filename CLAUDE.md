@@ -201,6 +201,7 @@ The workflow can be triggered manually with these options:
 
 Video output (`--video` flag) generates an MP4 alongside the podcast audio:
 
+- **Intro**: The pages of all stories fill a wall behind the podcast name. Then the list of headlines appears, and the camera moves to the page of each story that the narrator mentions
 - **Story scenes**: A full-screen title card shrinks to the side, the page scrolls next to it, then Hacker News quotes replace the page
 - **Screenshots**: Puppeteer captures the top of each story page as one tall image. A story without a usable page (PDF, text post, blocked page) keeps the title card until the quotes
 - **Quotes**: One OpenAI request per story picks a comment passage for each comment sentence of the narration (about 0.15 cents per story)
@@ -222,6 +223,7 @@ src/video/
 ├── timeline.ts        # Chapter times from decoded audio lengths
 ├── narration.ts       # Splits the spoken text into sentences and finds its sections
 ├── speechTiming.ts    # Start time of each sentence, from pauses in the audio
+├── introScenes.ts     # When each scene of the intro starts
 ├── storyScenes.ts     # When each scene of a story starts
 ├── quotes/            # Quote candidates, choice, checks, and word mask
 ├── screenshots.ts     # Puppeteer page capture with caching
@@ -233,7 +235,10 @@ src/video/
 ├── types.ts           # VideoChapter, VideoProps, scene and image types
 └── components/
     ├── Story.tsx      # Story scenes: TitleCard.tsx, Page.tsx, Comments.tsx
-    ├── Intro.tsx      # Cover and previews of the first stories
+    ├── Intro.tsx      # Podcast name, list of headlines, move to the first story
+    ├── PageWall.tsx   # Wall of story pages and its camera, for the intro
+    ├── Headline.tsx   # Source, title and numbers of a story
+    ├── Backdrop.tsx   # Blurred page behind the full-screen title card
     └── Branding.tsx   # Outro
 ```
 
@@ -260,6 +265,7 @@ Test URLs and fixes documented in `scripts/test-screenshots.json`. Run `pnpm tes
 ### Video Timing
 
 - Sentence times come from pauses in the finished audio, matched to sentence lengths. This works with both voice services and needs no timestamps from them.
+- The intro prompt asks for "..." between its three stories. `introScenes.ts` splits the text there, and spaces the stories evenly when the separators are missing.
 - The video has its own timeline, made from decoded audio lengths. Podcast chapter times come from MP3 headers and drift about 0.4 seconds over an episode.
 - When the episode is already published, a video failure is logged as a warning and the run succeeds, so that covered-stories is saved.
 

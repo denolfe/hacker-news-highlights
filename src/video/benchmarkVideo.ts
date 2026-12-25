@@ -3,6 +3,7 @@ import type { BenchmarkEpisode } from '@/types.js'
 import type { VideoChapter } from './types.js'
 
 import { renderVideo } from './index.js'
+import { planIntroScenes } from './introScenes.js'
 import { captureStoryImages } from './screenshots.js'
 
 /** When the title card shrinks, in place of a time from the narration */
@@ -25,11 +26,14 @@ export async function generateBenchmarkVideo(benchmark: BenchmarkEpisode): Promi
           type: 'intro',
           start: 0,
           end: introDuration,
-          storyPreviews: stories.slice(0, 3).map(({ title, source, storyId }) => ({
-            title,
-            source,
-            image: getImage(storyId),
-          })),
+          dateLabel: null,
+          stories: stories.map(({ title, storyId }) => ({ title, image: getImage(storyId) })),
+          scenes: planIntroScenes({
+            duration: introDuration,
+            // The spoken stories take the middle half of the intro
+            phraseStarts: [0, introDuration * 0.3, introDuration * 0.8],
+            rows: stories.slice(0, 3).map((_, index) => index),
+          }),
         },
       ]
     : []

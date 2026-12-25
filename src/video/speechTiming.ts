@@ -19,6 +19,9 @@ export function parsePauses(ffmpegOutput: string): Pause[] {
   )
 }
 
+/** Shorter than any final sentence, so that the pause before a short one still counts */
+const TRAILING_PAUSE_MARGIN = 0.3
+
 type Path = { cost: number; pauses: number[] }
 
 /**
@@ -33,7 +36,7 @@ export function findSentenceStarts(params: {
 }): number[] {
   const { duration, sentences } = params
   // The trailing pause ends with the file and is not a boundary
-  const pauses = params.pauses.filter(pause => pause.end < duration - 1)
+  const pauses = params.pauses.filter(pause => pause.end < duration - TRAILING_PAUSE_MARGIN)
   const characters = sentences.reduce((sum, sentence) => sum + sentence.length, 0)
   const expected = sentences.map(sentence => (sentence.length / characters) * duration)
   const boundaries = sentences.length - 1

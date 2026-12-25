@@ -18,5 +18,15 @@ export function getEpisodeDatePrefix(now: Date = new Date()): string {
     .join('.')
 }
 
+/** Eastern calendar day of an episode for display, e.g. `Thursday, December 24`. */
+export function getEpisodeDateLabel(now: Date = new Date()): string {
+  return now.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: TIME_ZONE,
+  })
+}
+
 /** Separator between the date key and the summary portion of an episode title. */
 export const EPISODE_TITLE_SEPARATOR = ' | '

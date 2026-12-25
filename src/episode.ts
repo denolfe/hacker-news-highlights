@@ -2,6 +2,7 @@ import type { StoryDataAggregate } from '@/types.js'
 
 import { AUDIO_ASSETS_DIR, OUTRO_ID } from '@/audio/index.js'
 import { writeToCache } from '@/utils/cache.js'
+import { getEpisodeDateLabel } from '@/utils/episodeDate.js'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
@@ -11,6 +12,9 @@ import type { Chapter } from './audio/index.js'
 export const EPISODE_DATA_FILE = 'episode.json'
 
 const episodeSchema = z.object({
+  /** For example "Thursday, December 24" */
+  dateLabel: z.string(),
+  introText: z.string(),
   /** Audio segments in the order they play, with 1 second of silence between them */
   segments: z.array(z.object({ storyId: z.string(), title: z.string(), audioFile: z.string() })),
   stories: z.array(
@@ -35,10 +39,13 @@ export type EpisodeStory = EpisodeData['stories'][number]
 
 export function buildEpisodeData(params: {
   chapters: Chapter[]
+  introText: string
   stories: StoryDataAggregate[]
 }): EpisodeData {
-  const { chapters, stories } = params
+  const { chapters, introText, stories } = params
   return {
+    dateLabel: getEpisodeDateLabel(),
+    introText,
     segments: chapters.map(({ storyId, title, audioFilename }) => ({
       storyId,
       title,

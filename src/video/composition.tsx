@@ -19,7 +19,12 @@ export const PodcastVideo: React.FC<VideoProps> = ({ chapters }) => {
         const durationInFrames = Math.round(chapter.end * fps) - from
         return (
           <Sequence durationInFrames={durationInFrames} from={from} key={index}>
-            <Chapter chapter={chapter} durationSeconds={durationInFrames / fps} />
+            <Chapter
+              chapter={chapter}
+              durationSeconds={durationInFrames / fps}
+              next={chapters[index + 1]}
+              previous={chapters[index - 1]}
+            />
           </Sequence>
         )
       })}
@@ -27,13 +32,24 @@ export const PodcastVideo: React.FC<VideoProps> = ({ chapters }) => {
   )
 }
 
-const Chapter: React.FC<{ chapter: VideoChapter; durationSeconds: number }> = ({
-  chapter,
-  durationSeconds,
-}) => {
+type ChapterProps = {
+  chapter: VideoChapter
+  durationSeconds: number
+  next?: VideoChapter
+  previous?: VideoChapter
+}
+
+const Chapter: React.FC<ChapterProps> = ({ chapter, durationSeconds, next, previous }) => {
   switch (chapter.type) {
     case 'intro':
-      return <Intro durationSeconds={durationSeconds} storyPreviews={chapter.storyPreviews} />
+      return (
+        <Intro
+          dateLabel={chapter.dateLabel}
+          nextCard={next?.type === 'story' ? next.card : undefined}
+          scenes={chapter.scenes}
+          stories={chapter.stories}
+        />
+      )
     case 'outro':
       return <Branding durationSeconds={durationSeconds} />
     case 'story':
@@ -41,6 +57,7 @@ const Chapter: React.FC<{ chapter: VideoChapter; durationSeconds: number }> = ({
         <Story
           card={chapter.card}
           durationSeconds={durationSeconds}
+          hasEntered={previous?.type === 'intro'}
           nextBackdropFile={chapter.nextBackdropFile}
           scenes={chapter.scenes}
         />

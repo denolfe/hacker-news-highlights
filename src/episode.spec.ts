@@ -35,7 +35,11 @@ const chapter = (storyId: string, title: string) => ({
 
 describe('buildEpisodeData', () => {
   it('counts replies and keeps only top-level comments', () => {
-    const { stories } = buildEpisodeData({ chapters: [], stories: [story(1, 'One')] })
+    const { stories } = buildEpisodeData({
+      chapters: [],
+      introText: '',
+      stories: [story(1, 'One')],
+    })
 
     expect(stories[0].commentCount).toBe(3)
     expect(stories[0].topLevelComments.map(c => c.author)).toEqual(['ann', 'cat'])
@@ -44,6 +48,7 @@ describe('buildEpisodeData', () => {
   it('stores a text post without a URL', () => {
     const { stories } = buildEpisodeData({
       chapters: [],
+      introText: '',
       stories: [{ ...story(1, 'Ask HN'), url: undefined }],
     })
 
@@ -58,6 +63,7 @@ describe('resolveSegmentAudio', () => {
         chapter('1', 'One'),
         { ...chapter(OUTRO_ID, 'Outro'), audioFilename: '/x/outro.mp3' },
       ],
+      introText: '',
       stories: [],
     })
 

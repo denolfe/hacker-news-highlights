@@ -13,6 +13,7 @@ import type { TimelineEntry } from './timeline.js'
 import type { StoryImage, StoryScenes, VideoChapter } from './types.js'
 
 import { renderVideo } from './index.js'
+import { parseIntro, planIntroScenes } from './introScenes.js'
 import { parseNarration } from './narration.js'
 import { chooseQuotes } from './quotes/chooseQuotes.js'
 import { maskStrongWords } from './quotes/language.js'
@@ -29,7 +30,8 @@ export type StorySpeech = {
   sentenceStarts: number[]
 }
 
-const PREVIEW_COUNT = 3
+/** How many stories the narrator mentions in the intro */
+const INTRO_STORY_COUNT = 3
 
 /**
  * Renders the video of a finished episode and writes its YouTube chapters.
@@ -44,12 +46,14 @@ export async function generateEpisodeVideo(params: {
   const { audioPath, cacheDir, episode } = params
 
   const timeline = await measureTimeline({ cacheDir, episode })
-  const [images, speech] = await Promise.all([
+  const [images, introPhraseStarts, speech] = await Promise.all([
     captureStoryImages(episode.stories),
+    findIntroPhraseStarts({ cacheDir, episode, timeline }),
     analyzeSpeech({ cacheDir, episode, timeline }),
   ])
 
-  await renderVideo({ audioPath, chapters: buildChapters({ episode, images, speech, timeline }) })
+  const chapters = buildChapters({ episode, images, introPhraseStarts, speech, timeline })
+  await renderVideo({ audioPath, chapters })
   await writeToFile(YOUTUBE_CHAPTERS_OUTPUT, generateYouTubeChapters(timeline))
 }
 
@@ -57,10 +61,11 @@ export async function generateEpisodeVideo(params: {
 export function buildChapters(params: {
   episode: EpisodeData
   images: Map<string, StoryImage>
+  introPhraseStarts: number[]
   speech: Map<string, StorySpeech>
   timeline: TimelineEntry[]
 }): VideoChapter[] {
-  const { episode, images, speech, timeline } = params
+  const { episode, images, introPhraseStarts, speech, timeline } = params
   const playedStories = timeline.flatMap(({ storyId }) => findStory({ episode, storyId }) ?? [])
 
   return timeline.map(({ storyId, start, end }, index) => {
@@ -72,13 +77,18 @@ export function buildChapters(params: {
             type: 'intro',
             start,
             end,
-            storyPreviews: playedStories
-              .slice(0, PREVIEW_COUNT)
-              .map(({ title, source, storyId: id }) => ({
-                title,
-                source,
-                image: images.get(id) ?? null,
-              })),
+            dateLabel: episode.dateLabel,
+            stories: playedStories.map(({ title, storyId: id }) => ({
+              title,
+              image: images.get(id) ?? null,
+            })),
+            scenes: planIntroScenes({
+              duration: end - start,
+              phraseStarts: introPhraseStarts,
+              rows: episode.stories
+                .slice(0, INTRO_STORY_COUNT)
+                .map(spoken => playedStories.indexOf(spoken)),
+            }),
           }
     }
 
@@ -128,6 +138,29 @@ async function measureTimeline(params: {
   return buildTimeline({
     segments: episode.segments.map((segment, i) => ({ ...segment, duration: durations[i] })),
     silenceDuration,
+  })
+}
+
+/** Finds when the narrator says each phrase of the intro. Empty when the episode has no intro. */
+async function findIntroPhraseStarts(params: {
+  cacheDir: string
+  episode: EpisodeData
+  timeline: TimelineEntry[]
+}): Promise<number[]> {
+  const { cacheDir, episode, timeline } = params
+  const index = episode.segments.findIndex(
+    ({ storyId }) => storyId !== OUTRO_ID && !findStory({ episode, storyId }),
+  )
+  if (index === -1) {
+    return []
+  }
+  return findSentenceStarts({
+    duration: timeline[index].speechEnd - timeline[index].start,
+    pauses: await detectPauses(resolveSegmentAudio({ cacheDir, segment: episode.segments[index] })),
+    sentences: parseIntro({
+      spokenText: episode.introText,
+      storyCount: Math.min(INTRO_STORY_COUNT, episode.stories.length),
+    }),
   })
 }
 

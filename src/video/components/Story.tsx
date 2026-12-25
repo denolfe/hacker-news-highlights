@@ -1,12 +1,13 @@
 // @ts-nocheck - Remotion uses Webpack which has different module resolution than Node ESM
 import React from 'react'
-import { AbsoluteFill, Img, staticFile, useCurrentFrame, useVideoConfig } from 'remotion'
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion'
 
 import type { StoryChapter } from '../types'
 
 import { BACKGROUND_COLOR, PANEL_WIDTH, SIDE_CARD_WIDTH, VIEWPORT_WIDTH } from '../constants'
 import { interFont } from '../fonts'
 import { ENTER_EASING, mix, progress } from '../motion'
+import { Backdrop } from './Backdrop'
 import { Comments } from './Comments'
 import { Page } from './Page'
 import { TitleCard } from './TitleCard'
@@ -18,11 +19,14 @@ const CLOSE_DURATION = 0.7
 
 type StoryProps = {
   durationSeconds: number
+  /** True when the scene before already shows the title card */
+  hasEntered: boolean
 } & Omit<StoryChapter, 'type'>
 
 export const Story: React.FC<StoryProps> = ({
   card,
   durationSeconds,
+  hasEntered,
   nextBackdropFile,
   scenes,
 }) => {
@@ -32,7 +36,7 @@ export const Story: React.FC<StoryProps> = ({
   const { image } = card
 
   const closeAt = durationSeconds - CLOSE_DURATION
-  const backdropFile = time < closeAt ? image?.backdropFile : nextBackdropFile
+  const backdropFile = time < closeAt ? (image?.backdropFile ?? null) : nextBackdropFile
   const shrink = shrinkAt === null ? 0 : progress({ at: shrinkAt, duration: SHRINK_DURATION, time })
   const close = progress({ at: closeAt, duration: CLOSE_DURATION - 0.1, time })
   const open = shrink * (1 - close)
@@ -82,16 +86,13 @@ export const Story: React.FC<StoryProps> = ({
           background: BACKGROUND_COLOR,
         }}
       >
-        {backdropFile ? (
-          <AbsoluteFill style={{ width: VIEWPORT_WIDTH, opacity: 1 - open }}>
-            <Img src={staticFile(backdropFile)} style={{ width: '100%', height: '100%' }} />
-            <AbsoluteFill style={{ background: '#000000bf' }} />
-          </AbsoluteFill>
-        ) : null}
+        <Backdrop file={backdropFile} opacity={1 - open} />
         <TitleCard
           card={card}
           enter={index =>
-            progress({ at: 0.1 + index * 0.12, duration: 0.5, easing: ENTER_EASING, time })
+            hasEntered
+              ? 1
+              : progress({ at: 0.1 + index * 0.12, duration: 0.5, easing: ENTER_EASING, time })
           }
           exit={progress({ at: closeAt, duration: CLOSE_DURATION / 2, time })}
           shrink={shrink}

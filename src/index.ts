@@ -234,7 +234,11 @@ async function main() {
     }
 
     try {
-      const episode = buildEpisodeData({ chapters, stories: summaries })
+      const episode = buildEpisodeData({
+        chapters,
+        introText: intro.text,
+        stories: summaries,
+      })
       await saveEpisodeData(episode)
       const shouldGenerateVideo = args.video ?? Boolean(process.env.CI)
       if (shouldGenerateVideo) {

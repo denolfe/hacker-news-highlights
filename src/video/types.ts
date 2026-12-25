@@ -11,8 +11,17 @@ export type StoryImage = {
 
 export type StoryPreview = {
   title: string
-  source: string
   image: null | StoryImage
+}
+
+/** Times are in seconds from the start of the intro. */
+export type IntroScenes = {
+  /** When the podcast name moves up and the list of stories appears */
+  listAt: number
+  /** The stories that the narrator mentions, by position in the list, in spoken order */
+  highlights: { row: number; at: number }[]
+  /** When the first headline moves to its title card */
+  leaveAt: number
 }
 
 /** Times are in seconds from the start of the story. */
@@ -35,7 +44,14 @@ export type StoryCard = {
   image: null | StoryImage
 }
 
-export type IntroChapter = { type: 'intro'; storyPreviews: StoryPreview[] }
+export type IntroChapter = {
+  type: 'intro'
+  /** For example "Thursday, December 24"; null when there is no episode date */
+  dateLabel: null | string
+  scenes: IntroScenes
+  /** All stories, in the order they play */
+  stories: StoryPreview[]
+}
 export type OutroChapter = { type: 'outro' }
 export type StoryChapter = {
   type: 'story'

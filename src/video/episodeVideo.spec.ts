@@ -23,8 +23,14 @@ const image: StoryImage = { file: 'a.png', backdropFile: 'b.png', kind: 'page', 
 
 /** Story 2 has no speech, so it has no segment */
 const chapters = buildChapters({
-  episode: { segments: [], stories: [story('1'), story('2'), story('3')] },
+  episode: {
+    dateLabel: 'Thursday, December 24',
+    introText: '',
+    segments: [],
+    stories: [story('1'), story('2'), story('3')],
+  },
   images: new Map([['3', image]]),
+  introPhraseStarts: [0, 2, 4, 6, 8],
   speech: new Map([
     [
       '3',
@@ -61,13 +67,21 @@ describe('buildChapters', () => {
     ])
   })
 
-  it('previews only stories that play', () => {
+  it('lists only stories that play and highlights them when they are spoken', () => {
     const [intro] = chapters
 
-    expect(intro.type === 'intro' && intro.storyPreviews.map(p => p.title)).toEqual([
-      'Story 1',
-      'Story 3',
-    ])
+    expect(intro).toMatchObject({
+      stories: [
+        { title: 'Story 1', image: null },
+        { title: 'Story 3', image },
+      ],
+      scenes: {
+        highlights: [
+          { row: 0, at: 2 },
+          { row: 1, at: 6 },
+        ],
+      },
+    })
   })
 
   it('closes each story on the background of the next one', () => {
