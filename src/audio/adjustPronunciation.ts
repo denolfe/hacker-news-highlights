@@ -69,6 +69,10 @@ function applyPronunciationRules(text: string): string {
       .replace(/\bCUDA(?=[A-Z])/g, 'coo-duh ') // Fused product names, e.g. CUDASW++
       .replace(/~(\d+)%/g, '~$1 percent')
 
+      // Number sign (e.g., "Issue #10" -> "Issue number 10"), which TTS reads as "hash".
+      // Skips URL fragments, HTML entities, and hex colors
+      .replace(/(?<![\w/&])#(?=[1-9]\d*\b)/g, 'number ')
+
       // SWE (software engineering), often fused into names like DeepSWE or SWEbench.
       // Case-sensitive so words like "answer" and "Sweden" are untouched.
       .replace(/(?<![A-Z])([a-z])?SWE(?![A-Z])([a-z])?/g, (_, before, after) => {
