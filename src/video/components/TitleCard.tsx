@@ -64,7 +64,7 @@ export const TitleCard: React.FC<TitleCardProps> = ({ card, enter, exit, shrink 
             fontFamily: monoFont,
             fontSize: 30,
             lineHeight: 1.2,
-            color: '#ff8a3d',
+            color: ORANGE,
             overflowWrap: 'anywhere',
             ...row(0),
           }}
