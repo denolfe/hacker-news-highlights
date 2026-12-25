@@ -127,7 +127,8 @@ async function createBackdrop(params: { filepath: string; storyId: string }): Pr
   const { filepath, storyId } = params
   return getOrComputeFile(`screenshot-backdrop-${storyId}.png`, async outputPath => {
     const crop = "crop=iw:'min(ih,iw*9/16)':0:0"
-    const blur = 'scale=192:108,gblur=sigma=4,scale=1920:1080:flags=bicubic'
+    // Strong enough that a headline on the page cannot be read behind the title
+    const blur = 'scale=192:108,gblur=sigma=14,scale=1920:1080:flags=bicubic'
     const args = ['-y', '-v', 'error', '-i', filepath, '-vf', `${crop},${blur}`]
     await execFileAsync('ffmpeg', [...args, '-frames:v', '1', outputPath])
   })

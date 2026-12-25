@@ -37,7 +37,13 @@ export type StoryCard = {
 
 export type IntroChapter = { type: 'intro'; storyPreviews: StoryPreview[] }
 export type OutroChapter = { type: 'outro' }
-export type StoryChapter = { type: 'story'; card: StoryCard; scenes: StoryScenes }
+export type StoryChapter = {
+  type: 'story'
+  card: StoryCard
+  /** Background of the next title card, shown as this story closes; null for a plain background */
+  nextBackdropFile: null | string
+  scenes: StoryScenes
+}
 
 /** Start and end are in seconds on the episode timeline. */
 export type VideoChapter = { start: number; end: number } & (

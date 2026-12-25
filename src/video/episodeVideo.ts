@@ -63,7 +63,7 @@ export function buildChapters(params: {
   const { episode, images, speech, timeline } = params
   const playedStories = timeline.flatMap(({ storyId }) => findStory({ episode, storyId }) ?? [])
 
-  return timeline.map(({ storyId, start, end }) => {
+  return timeline.map(({ storyId, start, end }, index) => {
     const story = findStory({ episode, storyId })
     if (!story) {
       return storyId === OUTRO_ID
@@ -96,6 +96,7 @@ export function buildChapters(params: {
         storyCount: playedStories.length,
         image,
       },
+      nextBackdropFile: images.get(timeline[index + 1]?.storyId)?.backdropFile ?? null,
       scenes: planScenes({ hasImage: image !== null, speech: speech.get(storyId) }),
     }
   })

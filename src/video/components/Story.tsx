@@ -20,13 +20,19 @@ type StoryProps = {
   durationSeconds: number
 } & Omit<StoryChapter, 'type'>
 
-export const Story: React.FC<StoryProps> = ({ card, durationSeconds, scenes }) => {
+export const Story: React.FC<StoryProps> = ({
+  card,
+  durationSeconds,
+  nextBackdropFile,
+  scenes,
+}) => {
   const { fps } = useVideoConfig()
   const time = useCurrentFrame() / fps
   const { commentsAt, quotes, shrinkAt } = scenes
   const { image } = card
 
   const closeAt = durationSeconds - CLOSE_DURATION
+  const backdropFile = time < closeAt ? image?.backdropFile : nextBackdropFile
   const shrink = shrinkAt === null ? 0 : progress({ at: shrinkAt, duration: SHRINK_DURATION, time })
   const close = progress({ at: closeAt, duration: CLOSE_DURATION - 0.1, time })
   const open = shrink * (1 - close)
@@ -76,9 +82,9 @@ export const Story: React.FC<StoryProps> = ({ card, durationSeconds, scenes }) =
           background: BACKGROUND_COLOR,
         }}
       >
-        {image ? (
+        {backdropFile ? (
           <AbsoluteFill style={{ width: VIEWPORT_WIDTH, opacity: 1 - open }}>
-            <Img src={staticFile(image.backdropFile)} style={{ width: '100%', height: '100%' }} />
+            <Img src={staticFile(backdropFile)} style={{ width: '100%', height: '100%' }} />
             <AbsoluteFill style={{ background: '#000000bf' }} />
           </AbsoluteFill>
         ) : null}

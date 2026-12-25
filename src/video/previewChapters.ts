@@ -44,6 +44,7 @@ export const PREVIEW_CHAPTERS: VideoChapter[] = [
       storyCount: 3,
       image: picture('nytimes'),
     },
+    nextBackdropFile: null,
     scenes: {
       shrinkAt: 2,
       commentsAt: 5,
@@ -63,6 +64,7 @@ export const PREVIEW_CHAPTERS: VideoChapter[] = [
       storyCount: 3,
       image: null,
     },
+    nextBackdropFile: null,
     scenes: { shrinkAt: 3, commentsAt: 3, quotes: [{ ...QUOTES[0], at: 3.6 }] },
   },
   {
@@ -78,6 +80,7 @@ export const PREVIEW_CHAPTERS: VideoChapter[] = [
       storyCount: 3,
       image: null,
     },
+    nextBackdropFile: null,
     scenes: { shrinkAt: null, commentsAt: null, quotes: [] },
   },
   { type: 'outro', start: 38, end: 40 },

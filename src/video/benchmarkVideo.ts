@@ -49,6 +49,7 @@ export async function generateBenchmarkVideo(benchmark: BenchmarkEpisode): Promi
         storyCount: stories.length,
         image,
       },
+      nextBackdropFile: getImage(stories[index + 1]?.storyId)?.backdropFile ?? null,
       scenes: { shrinkAt: image ? SHRINK_AT : null, commentsAt: null, quotes: [] },
     }
   })

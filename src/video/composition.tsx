@@ -37,6 +37,13 @@ const Chapter: React.FC<{ chapter: VideoChapter; durationSeconds: number }> = ({
     case 'outro':
       return <Branding durationSeconds={durationSeconds} />
     case 'story':
-      return <Story card={chapter.card} durationSeconds={durationSeconds} scenes={chapter.scenes} />
+      return (
+        <Story
+          card={chapter.card}
+          durationSeconds={durationSeconds}
+          nextBackdropFile={chapter.nextBackdropFile}
+          scenes={chapter.scenes}
+        />
+      )
   }
 }
