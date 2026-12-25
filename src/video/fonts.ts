@@ -7,5 +7,5 @@ export const { fontFamily: interFont } = loadInter('normal', {
 })
 export const { fontFamily: monoFont } = loadJetBrainsMono('normal', {
   subsets: ['latin'],
-  weights: ['400', '600'],
+  weights: ['400'],
 })
