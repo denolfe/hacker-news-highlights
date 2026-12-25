@@ -1,6 +1,5 @@
 // @ts-nocheck - Remotion uses Webpack which has different module resolution than Node ESM
 import React from 'react'
-import { Img, staticFile } from 'remotion'
 
 import type { StoryCard } from '../types'
 
@@ -37,9 +36,6 @@ export const TitleCard: React.FC<TitleCardProps> = ({ card, enter, exit, shrink 
           position: 'absolute',
           left: PADDING,
           top: PADDING,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 20,
           fontFamily: monoFont,
           fontSize: 26,
           color: '#bbb',
@@ -47,7 +43,6 @@ export const TitleCard: React.FC<TitleCardProps> = ({ card, enter, exit, shrink 
           opacity: shrink * (1 - exit),
         }}
       >
-        <Img src={staticFile('cover.png')} style={{ width: 64, height: 64 }} />
         {PODCAST_NAME}
       </div>
       <div
