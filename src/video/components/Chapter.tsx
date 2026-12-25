@@ -18,6 +18,7 @@ type ChapterProps = {
   chapter: VideoChapter
 }
 
+const FADE_SECONDS = 1 / 3
 const BANNER_HEIGHT = 200
 const ICON_SIZE = 28
 
@@ -59,38 +60,36 @@ const SourceIcon: React.FC<{ url: null | string }> = ({ url }) => {
 }
 
 export const Chapter: React.FC<ChapterProps> = ({ chapter }) => {
-  const frame = useCurrentFrame()
-  const { width, height } = useVideoConfig()
+  const { fps, width, height } = useVideoConfig()
+  const time = useCurrentFrame() / fps
   const screenshotHeight = height - BANNER_HEIGHT
-  const { durationFrames } = chapter
-
-  // Fade out over last 20 frames
-  const fadeOutStart = durationFrames - 20
-  const fadeOut = interpolate(frame, [fadeOutStart, durationFrames], [1, 0], {
+  const duration = chapter.durationFrames / fps
+  const fadeOutStart = duration - FADE_SECONDS
+  const fadeOut = interpolate(time, [fadeOutStart, duration], [1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   })
 
-  // Title fades in over frames 0-15
-  const titleFadeIn = interpolate(frame, [0, 15], [0, 1], { extrapolateRight: 'clamp' })
+  const titleFadeIn = interpolate(time, [0, 0.25], [0, 1], { extrapolateRight: 'clamp' })
   const titleOpacity = Math.min(titleFadeIn, fadeOut)
 
-  // Source fades in with 0.3s delay (9 frames at 30fps)
-  const sourceFadeIn = interpolate(frame, [9, 24], [0, 1], { extrapolateRight: 'clamp' })
+  const sourceFadeIn = interpolate(time, [0.15, 0.4], [0, 1], { extrapolateRight: 'clamp' })
   const sourceOpacity = Math.min(sourceFadeIn, fadeOut)
 
-  // Screenshot slides up from +50px and fades in over frames 0-20
-  const screenshotFadeIn = interpolate(frame, [0, 20], [0, 1], { extrapolateRight: 'clamp' })
+  // Screenshot slides up from +50px and fades in
+  const screenshotFadeIn = interpolate(time, [0, FADE_SECONDS], [0, 1], {
+    extrapolateRight: 'clamp',
+  })
   const screenshotOpacity = Math.min(screenshotFadeIn, fadeOut)
-  const screenshotYIn = interpolate(frame, [0, 20], [50, 0], { extrapolateRight: 'clamp' })
-  const screenshotYOut = interpolate(frame, [fadeOutStart, durationFrames], [0, 50], {
+  const screenshotYIn = interpolate(time, [0, FADE_SECONDS], [50, 0], { extrapolateRight: 'clamp' })
+  const screenshotYOut = interpolate(time, [fadeOutStart, duration], [0, 50], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   })
   const screenshotY = screenshotYIn + screenshotYOut
 
   // Slow zoom over chapter duration
-  const screenshotScale = interpolate(frame, [0, durationFrames], [1, 1.08], {
+  const screenshotScale = interpolate(time, [0, duration], [1, 1.08], {
     extrapolateRight: 'clamp',
   })
 

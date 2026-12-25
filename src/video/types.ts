@@ -22,6 +22,7 @@ export type VideoProps = {
 }
 
 export type ChapterInput = {
+  type: VideoChapter['type']
   title: string
   source: string
   url: null | string

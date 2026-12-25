@@ -9,7 +9,8 @@ import {
 } from '@/ai/index.js'
 import { adjustPronunciation } from '@/audio/adjustPronunciation.js'
 import { generateAudioFromText } from '@/audio/index.js'
-import { EPISODE_OUTPUT, PODCAST_NAME, YOUTUBE_CHAPTERS_OUTPUT } from '@/constants.js'
+import { CACHE_DIR, EPISODE_OUTPUT, PODCAST_NAME } from '@/constants.js'
+import { buildEpisodeData, loadEpisodeData, saveEpisodeData } from '@/episode.js'
 import { fetchStoryDataById, fetchTopStories } from '@/hn/index.js'
 import { parseSiteContent } from '@/hn/parseSiteContent.js'
 import { findEpisodeForToday, uploadPodcast } from '@/podcast.js'
@@ -20,8 +21,8 @@ import { loadEnvIfExists } from '@/utils/env.js'
 import { initOutputDir } from '@/utils/initOutputDir.js'
 import { log } from '@/utils/log.js'
 import { getScheduledPublishTime } from '@/utils/publishTime.js'
-import { writeToFile } from '@/utils/writeToFile.js'
-import { generateVideo, generateYouTubeChapters } from '@/video/index.js'
+import { generateEpisodeVideo } from '@/video/episodeVideo.js'
+import { generateVideo } from '@/video/index.js'
 import { captureScreenshot } from '@/video/screenshots.js'
 import minimist from 'minimist'
 import fs from 'node:fs'
@@ -47,6 +48,8 @@ const args = minimist(process.argv.slice(2)) as {
   testIntro?: string
   /** Generate video from podcast audio */
   video?: boolean
+  /** Render the video of a finished episode from its downloaded `output-and-cache` artifact folder */
+  videoFrom?: string
   /** Test screenshot capture for a URL */
   testScreenshot?: string
   /** Run benchmark mode with predefined URLs, optionally specify JSON file path */
@@ -118,6 +121,16 @@ async function main() {
     return
   }
 
+  if (args.videoFrom) {
+    const cacheDir = path.resolve(args.videoFrom, 'cache')
+    await generateEpisodeVideo({
+      audioPath: path.resolve(args.videoFrom, 'output/output.mp3'),
+      cacheDir,
+      episode: await loadEpisodeData(cacheDir),
+    })
+    return
+  }
+
   // Benchmark mode: generate video from predefined URLs
   if (args.benchmark) {
     log.info('[BENCHMARK] Starting benchmark video generation...')
@@ -133,6 +146,7 @@ async function main() {
 
     if (intro) {
       chapters.push({
+        type: 'intro',
         title: intro.title,
         source: PODCAST_NAME,
         url: null,
@@ -151,6 +165,7 @@ async function main() {
       const end = start + chapterDurationSeconds
 
       chapters.push({
+        type: 'story',
         title: story.title,
         source: story.source,
         url: story.url,
@@ -160,7 +175,7 @@ async function main() {
       })
     })
 
-    await generateVideo({ chapters, skipAudio: true })
+    await generateVideo({ chapters })
     log.info('[BENCHMARK] Done!')
     return
   }
@@ -254,38 +269,20 @@ async function main() {
       log.info('SKIPPING episode publish')
     }
 
-    const shouldGenerateVideo = args.video ?? Boolean(process.env.CI)
-    if (shouldGenerateVideo) {
-      const videoChapters = [
-        {
-          title: intro.title,
-          source: PODCAST_NAME,
-          url: null,
-          storyId: intro.cacheKey,
-          start: chapters[0].start,
-          end: chapters[0].end,
-        },
-        ...summaries.map((s, i) => {
-          const story = storyData[i]
-          const chapter = chapters[i + 1]
-          return {
-            title: s.title,
-            source: story.source,
-            url: story.url ?? story.hnUrl,
-            storyId: String(s.storyId),
-            start: chapter.start,
-            end: chapter.end,
-          }
-        }),
-      ]
-
-      await generateVideo({ chapters: videoChapters })
-
-      const youtubeChapters = generateYouTubeChapters({
-        chapters: chapters.map(c => ({ title: c.title, start: c.start })),
-      })
-      await writeToFile(YOUTUBE_CHAPTERS_OUTPUT, youtubeChapters)
-      log.info(`YouTube chapters saved to: ${YOUTUBE_CHAPTERS_OUTPUT}`)
+    try {
+      const episode = buildEpisodeData({ chapters, stories: summaries })
+      await saveEpisodeData(episode)
+      const shouldGenerateVideo = args.video ?? Boolean(process.env.CI)
+      if (shouldGenerateVideo) {
+        await generateEpisodeVideo({ audioPath: EPISODE_OUTPUT, cacheDir: CACHE_DIR, episode })
+      }
+    } catch (error) {
+      // A failed run does not save covered-stories, so the next episode would repeat these stories
+      if (!shouldPublish) {
+        throw error
+      }
+      log.error('Video generation failed after the episode was published:', error)
+      log.info('::warning::Video generation failed. The podcast episode is published.')
     }
   }
 

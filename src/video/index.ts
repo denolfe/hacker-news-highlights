@@ -1,4 +1,4 @@
-import { CACHE_DIR, EPISODE_OUTPUT, OUTPUT_DIR } from '@/constants.js'
+import { CACHE_DIR, OUTPUT_DIR } from '@/constants.js'
 import { log } from '@/utils/log.js'
 import { bundle } from '@remotion/bundler'
 import { renderMedia, selectComposition } from '@remotion/renderer'
@@ -21,10 +21,11 @@ const COVER_SOURCE = path.resolve(__dirname, '../../cover.png')
 const COVER_DEST = path.resolve(CACHE_DIR, 'cover.png')
 
 export async function generateVideo(params: {
+  /** Omit for a video without sound */
+  audioPath?: string
   chapters: ChapterInput[]
-  skipAudio?: boolean
 }): Promise<void> {
-  const { chapters, skipAudio = false } = params
+  const { audioPath, chapters } = params
 
   log.info('[VIDEO] Starting video generation...')
 
@@ -42,7 +43,7 @@ export async function generateVideo(params: {
     })),
   })
 
-  const storyChapters = chapters.filter(c => c.url !== null)
+  const storyChapters = chapters.filter(c => c.type === 'story')
   const storyPreviews: StoryPreview[] = storyChapters.slice(0, 3).map(chapter => {
     const screenshotPath = screenshotMap.get(chapter.storyId)
     return {
@@ -52,35 +53,24 @@ export async function generateVideo(params: {
     }
   })
 
-  const videoChapters: VideoChapter[] = chapters.map((chapter, index) => {
+  const videoChapters: VideoChapter[] = chapters.map(chapter => {
     const screenshotPath = screenshotMap.get(chapter.storyId)
-    const isIntro = index === 0 && chapter.url === null
-    const isOutro = index === chapters.length - 1 && chapter.url === null
-
-    const getChapterType = (): 'intro' | 'outro' | 'story' => {
-      if (isIntro) {
-        return 'intro'
-      }
-      if (isOutro) {
-        return 'outro'
-      }
-      return 'story'
-    }
+    const startFrame = Math.round(chapter.start * FPS)
 
     return {
-      type: getChapterType(),
+      type: chapter.type,
       title: chapter.title,
       source: chapter.source,
       url: chapter.url,
       // Just the filename - will be loaded via staticFile() from publicDir
       screenshotPath: screenshotPath ? path.basename(screenshotPath) : '',
-      startFrame: Math.round(chapter.start * FPS),
-      durationFrames: Math.round((chapter.end - chapter.start) * FPS),
-      ...(isIntro && { storyPreviews }),
+      startFrame,
+      durationFrames: Math.round(chapter.end * FPS) - startFrame,
+      ...(chapter.type === 'intro' && { storyPreviews }),
     }
   })
 
-  const totalDurationInFrames = videoChapters.reduce((sum, c) => sum + c.durationFrames, 0)
+  const totalDurationInFrames = Math.round((chapters.at(-1)?.end ?? 0) * FPS)
 
   log.info(
     `[VIDEO] Total duration: ${totalDurationInFrames} frames (${totalDurationInFrames / FPS}s)`,
@@ -107,6 +97,7 @@ export async function generateVideo(params: {
     composition,
     serveUrl: bundleLocation,
     codec: 'h264',
+    colorSpace: 'bt709',
     outputLocation: VIDEO_NO_AUDIO,
     inputProps: {
       chapters: videoChapters,
@@ -127,15 +118,17 @@ export async function generateVideo(params: {
       }
     })(),
   })
-  if (process.stdout.isTTY) {process.stdout.write('\n')}
+  if (process.stdout.isTTY) {
+    process.stdout.write('\n')
+  }
 
-  if (skipAudio) {
+  if (!audioPath) {
     fs.renameSync(VIDEO_NO_AUDIO, VIDEO_OUTPUT)
     log.info(`[VIDEO] Video saved to: ${VIDEO_OUTPUT} (no audio)`)
   } else {
     log.info('[VIDEO] Adding audio track...')
     execSync(
-      `ffmpeg -y -i "${VIDEO_NO_AUDIO}" -i "${EPISODE_OUTPUT}" -c:v copy -c:a aac -map 0:v:0 -map 1:a:0 "${VIDEO_OUTPUT}"`,
+      `ffmpeg -y -i "${VIDEO_NO_AUDIO}" -i "${audioPath}" -c:v copy -c:a aac -map 0:v:0 -map 1:a:0 "${VIDEO_OUTPUT}"`,
       { stdio: 'inherit' },
     )
     fs.unlinkSync(VIDEO_NO_AUDIO)

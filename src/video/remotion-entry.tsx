@@ -5,6 +5,7 @@ import { Composition, registerRoot } from 'remotion'
 import type { VideoProps } from './types'
 
 import { PodcastVideo } from './composition'
+import { FPS } from './constants'
 
 const STORIES = [
   {
@@ -77,19 +78,19 @@ export const RemotionRoot: React.FC = () => {
       calculateMetadata={({ props }) => {
         return {
           durationInFrames: props.totalDurationInFrames || 1,
-          fps: props.fps || 60,
+          fps: props.fps || FPS,
         }
       }}
       component={PodcastVideo}
       defaultProps={
         {
           chapters: PREVIEW_CHAPTERS,
-          fps: 60,
+          fps: FPS,
           totalDurationInFrames: 960,
         } satisfies VideoProps
       }
-      durationInFrames={660}
-      fps={60}
+      durationInFrames={960}
+      fps={FPS}
       height={1080}
       id="PodcastVideo"
       width={1920}

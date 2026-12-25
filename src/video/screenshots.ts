@@ -1,3 +1,4 @@
+import { loadUsablePage } from '@/browser/fetchContent.js'
 import { launchBrowser } from '@/browser/index.js'
 import { getOrComputeFile } from '@/utils/cache.js'
 import { log } from '@/utils/log.js'
@@ -127,45 +128,13 @@ export async function captureScreenshot(params: { url: string; storyId: string }
         deviceScaleFactor: DEVICE_SCALE_FACTOR,
       })
 
-      // Try networkidle0 first, fall back to domcontentloaded on timeout
-      try {
-        await page.goto(url, { waitUntil: 'networkidle0', timeout: 15000 })
-      } catch (error) {
-        if (error instanceof Error && error.message.includes('timeout')) {
-          log.warning(`[SCREENSHOT] networkidle0 timeout, retrying with domcontentloaded`)
-          await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 })
-        } else {
-          throw error
-        }
-      }
+      await loadUsablePage({ page, url })
 
       // Wait for article to render (JS-heavy sites)
       try {
         await page.waitForSelector('article', { timeout: 5000 })
       } catch {
         // No article element, continue anyway
-      }
-
-      // Detect bot protection pages (very little content or challenge keywords)
-      const isBotProtected = await page.evaluate(() => {
-        const text = document.body?.innerText?.toLowerCase() || ''
-        const hasLittleContent = text.length < 200
-        const challengeKeywords = [
-          'verifying',
-          'validation required',
-          'access denied',
-          'please wait',
-          'checking your browser',
-          'just a moment',
-          'enable javascript',
-          'ray id',
-        ]
-        const hasChallenge = challengeKeywords.some(kw => text.includes(kw))
-        return hasLittleContent || hasChallenge
-      })
-
-      if (isBotProtected) {
-        throw new Error('Bot protection detected - page has no content or shows challenge')
       }
 
       // Try to inject CSS to hide popups/ads, continue without if CSP blocks it

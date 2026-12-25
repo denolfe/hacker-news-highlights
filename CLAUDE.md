@@ -75,6 +75,10 @@ pnpm start --video
 # Video generation shorthand
 pnpm start:video
 
+# Render the video of an episode that CI already published. No new summaries or speech, no publish
+gh run download <run-id> -n output-and-cache -D <dir>
+pnpm start --videoFrom <dir>
+
 # Test intro generation with specific story IDs (requires exactly 3)
 pnpm start --testIntro 123,456,789
 
@@ -113,6 +117,7 @@ pnpm start --benchmark=data/custom.json  # Custom file
 - **`src/video/`** - Video generation with Remotion, Puppeteer screenshots, YouTube chapter timestamps
 - **`src/video/domain-handlers/`** - Domain-specific screenshot handlers (YouTube thumbnails, GitHub repo cards, Twitter embeds)
 - **`src/show-notes.ts`** - Generates `show-notes.txt` (episode description with links) and `transcript.txt` for output
+- **`src/episode.ts`** - Saves and loads the episode data that the video needs, so a finished episode can be rendered later
 - **`src/services.ts`** - TTS service factory (OpenAI vs ElevenLabs based on `VOICE_SERVICE` env)
 - **`src/podcast.ts`** - Transistor.fm API client for episode upload/publish
 - **`src/utils/cache.ts`** - File-based caching for summaries, audio segments, covered stories
@@ -125,6 +130,7 @@ All intermediate data is cached to `cache/` directory to avoid redundant API cal
 - Episode title: `cache/title-{hash}`
 - Audio segments: `cache/intro-{hash}.mp3`, `cache/story-{storyId}.mp3`
 - Screenshots: `cache/screenshot-{storyId}.png` (for video generation)
+- Episode data for the video: `cache/episode.json` (segment order and story data, schema in `src/episode.ts`)
 - Covered stories: `cache/covered-stories` (JSON array, also cached in GitHub Actions)
 
 In CI, `cache/covered-stories` is restored/saved via GitHub Actions cache to prevent duplicate episodes.
@@ -207,7 +213,9 @@ Puppeteer Chrome browser is installed automatically via `postinstall` script whe
 
 ```
 src/video/
-├── index.ts           # Entry point - generateVideo(), generateYouTubeChapters()
+├── episodeVideo.ts    # Entry point - renders the video of a finished episode
+├── timeline.ts        # Scene times from decoded audio lengths
+├── index.ts           # generateVideo(), generateYouTubeChapters()
 ├── composition.tsx    # Main Remotion composition
 ├── remotion-entry.tsx # Remotion registerRoot entry
 ├── screenshots.ts     # Puppeteer screenshot capture with caching
@@ -232,11 +240,18 @@ Uses puppeteer-extra with plugins for reliable screenshots:
 
 Bot protection detection triggers fallback image generation when:
 - Page body text < 200 characters
-- Challenge keywords detected (e.g., "verifying", "access denied", "ray id")
+- The page is blocked or an HTTP error (`loadUsablePage()` in `src/browser/fetchContent.ts`, shared with content fetching)
 
 Test URLs and fixes documented in `scripts/test-screenshots.json`. Run `pnpm test:screenshots` to verify.
 
+### Video Timing
+
+- The video has its own timeline, made from decoded audio lengths. Podcast chapter times come from MP3 headers and drift about 0.4 seconds over an episode.
+- When the episode is already published, a video failure is logged as a warning and the run succeeds, so that covered-stories is saved.
+
 ### Remotion Notes
 
+- Write animation times in seconds, not frames
+- All Remotion packages must have the same exact version
 - Remotion uses Webpack (not Node ESM) - files in `src/video/` use `@ts-nocheck` and imports without `.js` extensions
 - Screenshots served via `publicDir` pointing to cache directory, loaded with `staticFile()`

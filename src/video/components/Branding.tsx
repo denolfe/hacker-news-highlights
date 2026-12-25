@@ -8,19 +8,19 @@ type BrandingProps = {
   durationFrames: number
 }
 
-export const Branding: React.FC<BrandingProps> = ({ durationFrames }) => {
-  const frame = useCurrentFrame()
-  const { width, height } = useVideoConfig()
+const FADE_SECONDS = 1 / 3
 
-  // Fade out over last 20 frames
-  const fadeOutStart = durationFrames - 20
-  const fadeOut = interpolate(frame, [fadeOutStart, durationFrames], [1, 0], {
+export const Branding: React.FC<BrandingProps> = ({ durationFrames }) => {
+  const { fps, width, height } = useVideoConfig()
+  const time = useCurrentFrame() / fps
+
+  const duration = durationFrames / fps
+  const fadeOut = interpolate(time, [duration - FADE_SECONDS, duration], [1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   })
 
-  // Fade in over frames 0-20
-  const fadeIn = interpolate(frame, [0, 20], [0, 1], { extrapolateRight: 'clamp' })
+  const fadeIn = interpolate(time, [0, FADE_SECONDS], [0, 1], { extrapolateRight: 'clamp' })
   const opacity = Math.min(fadeIn, fadeOut)
 
   const coverSize = 700

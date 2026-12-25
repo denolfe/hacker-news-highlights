@@ -22,35 +22,36 @@ type IntroProps = {
 const LOGO_FINAL_SIZE = 120
 const LOGO_FINAL_BOTTOM = 20
 const LOGO_FINAL_LEFT = 20
-const LOGO_ANIM_START = 60
-const LOGO_ANIM_END = 90
-const FADE_OUT_FRAMES = 30
+/** Times in seconds */
+const LOGO_ANIM_START = 1
+const LOGO_ANIM_END = 1.5
+const FADE_OUT_DURATION = 0.5
+const FADE_DURATION = 1 / 3
 
 export const Intro: React.FC<IntroProps> = ({ durationFrames, storyPreviews }) => {
-  const frame = useCurrentFrame()
-  const { width, height } = useVideoConfig()
+  const { fps, width, height } = useVideoConfig()
+  const time = useCurrentFrame() / fps
 
   // Timing segments
-  const storiesStartFrame = LOGO_ANIM_END
-  const fadeOutStart = durationFrames - FADE_OUT_FRAMES
-  const storiesEndFrame = fadeOutStart
-  const storiesDuration = storiesEndFrame - storiesStartFrame
+  const duration = durationFrames / fps
+  const fadeOutStart = duration - FADE_OUT_DURATION
+  const storiesDuration = fadeOutStart - LOGO_ANIM_END
   const storyCount = Math.min(storyPreviews.length, 3)
-  const framesPerStory = storyCount > 0 ? storiesDuration / storyCount : 0
+  const secondsPerStory = storyCount > 0 ? storiesDuration / storyCount : 0
 
   // Global fade out
-  const fadeOut = interpolate(frame, [fadeOutStart, durationFrames], [1, 0], {
+  const fadeOut = interpolate(time, [fadeOutStart, duration], [1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   })
 
-  // Cover animation: fade in (0-20), centered (0-60), move to corner (60-90)
-  const coverFadeIn = interpolate(frame, [0, 20], [0, 1], { extrapolateRight: 'clamp' })
+  // Cover fades in at the center, then moves to the corner
+  const coverFadeIn = interpolate(time, [0, FADE_DURATION], [0, 1], { extrapolateRight: 'clamp' })
   const coverOpacity = Math.min(coverFadeIn, fadeOut)
 
   const coverStartSize = 700
   const coverSize = interpolate(
-    frame,
+    time,
     [LOGO_ANIM_START, LOGO_ANIM_END],
     [coverStartSize, LOGO_FINAL_SIZE],
     {
@@ -62,7 +63,7 @@ export const Intro: React.FC<IntroProps> = ({ durationFrames, storyPreviews }) =
   const coverCenterX = width / 2 - coverStartSize / 2
   const coverCenterY = height / 2 - coverStartSize / 2
   const coverX = interpolate(
-    frame,
+    time,
     [LOGO_ANIM_START, LOGO_ANIM_END],
     [coverCenterX, LOGO_FINAL_LEFT],
     {
@@ -71,7 +72,7 @@ export const Intro: React.FC<IntroProps> = ({ durationFrames, storyPreviews }) =
     },
   )
   const coverY = interpolate(
-    frame,
+    time,
     [LOGO_ANIM_START, LOGO_ANIM_END],
     [coverCenterY, height - LOGO_FINAL_BOTTOM - LOGO_FINAL_SIZE],
     {
@@ -106,18 +107,17 @@ export const Intro: React.FC<IntroProps> = ({ durationFrames, storyPreviews }) =
 
       {/* Story cards - sequential fade through */}
       {storyPreviews.slice(0, 3).map((story, index) => {
-        const storyStart = storiesStartFrame + index * framesPerStory
-        const storyEnd = storyStart + framesPerStory
+        const storyStart = LOGO_ANIM_END + index * secondsPerStory
+        const storyEnd = storyStart + secondsPerStory
 
-        // Fade in over 20 frames, hold, fade out over 20 frames
-        const fadeInEnd = storyStart + 20
-        const fadeOutStoryStart = storyEnd - 20
+        const fadeInEnd = storyStart + FADE_DURATION
+        const fadeOutStoryStart = storyEnd - FADE_DURATION
 
-        const storyFadeIn = interpolate(frame, [storyStart, fadeInEnd], [0, 1], {
+        const storyFadeIn = interpolate(time, [storyStart, fadeInEnd], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         })
-        const storyFadeOut = interpolate(frame, [fadeOutStoryStart, storyEnd], [1, 0], {
+        const storyFadeOut = interpolate(time, [fadeOutStoryStart, storyEnd], [1, 0], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         })
@@ -126,19 +126,19 @@ export const Intro: React.FC<IntroProps> = ({ durationFrames, storyPreviews }) =
         const storyOpacity = Math.min(storyFadeIn, storyFadeOut, fadeOut)
 
         // Scale animation: 0.9 → 1 on fade in
-        const scale = interpolate(frame, [storyStart, fadeInEnd], [0.95, 1], {
+        const scale = interpolate(time, [storyStart, fadeInEnd], [0.95, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         })
 
         // Staggered title/source fade in (like Chapter component)
-        const titleFadeIn = interpolate(frame, [storyStart, storyStart + 15], [0, 1], {
+        const titleFadeIn = interpolate(time, [storyStart, storyStart + 0.25], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         })
         const titleOpacity = Math.min(titleFadeIn, storyFadeOut, fadeOut)
 
-        const sourceFadeIn = interpolate(frame, [storyStart + 9, storyStart + 24], [0, 1], {
+        const sourceFadeIn = interpolate(time, [storyStart + 0.15, storyStart + 0.4], [0, 1], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         })
