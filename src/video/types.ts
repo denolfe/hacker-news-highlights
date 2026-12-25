@@ -1,32 +1,51 @@
+/** A file in the cache directory, loaded with staticFile() */
+export type StoryImage = {
+  file: string
+  /** Blurred copy for the background of the full-screen title card */
+  backdropFile: string
+  /** `page` scrolls; `picture` is a wide image that is shown whole */
+  kind: 'page' | 'picture'
+  /** Height in pixels when the image fills the width of the right panel */
+  panelHeight: number
+}
+
 export type StoryPreview = {
   title: string
   source: string
-  screenshotPath: string
+  image: null | StoryImage
 }
 
-export type VideoChapter = {
-  type: 'intro' | 'outro' | 'story'
+/** Times are in seconds from the start of the story. */
+export type StoryScenes = {
+  /** When the full-screen title card shrinks to the side; null when it stays full screen */
+  shrinkAt: null | number
+  /** When the comments panel covers the page; null when there are no quotes */
+  commentsAt: null | number
+  quotes: { author: string; text: string; at: number }[]
+}
+
+export type StoryCard = {
   title: string
   source: string
-  url: null | string
-  screenshotPath: string
-  startFrame: number
-  durationFrames: number
-  storyPreviews?: StoryPreview[] // Only for intro
+  points: null | number
+  commentCount: null | number
+  /** Position in the episode, starting at 1 */
+  position: number
+  storyCount: number
+  image: null | StoryImage
 }
+
+export type IntroChapter = { type: 'intro'; storyPreviews: StoryPreview[] }
+export type OutroChapter = { type: 'outro' }
+export type StoryChapter = { type: 'story'; card: StoryCard; scenes: StoryScenes }
+
+/** Start and end are in seconds on the episode timeline. */
+export type VideoChapter = { start: number; end: number } & (
+  | IntroChapter
+  | OutroChapter
+  | StoryChapter
+)
 
 export type VideoProps = {
   chapters: VideoChapter[]
-  fps: number
-  totalDurationInFrames: number
-}
-
-export type ChapterInput = {
-  type: VideoChapter['type']
-  title: string
-  source: string
-  url: null | string
-  storyId: string
-  start: number
-  end: number
 }

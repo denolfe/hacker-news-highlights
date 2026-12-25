@@ -129,7 +129,8 @@ All intermediate data is cached to `cache/` directory to avoid redundant API cal
 - Podcast intro: `cache/intro-{hash}`
 - Episode title: `cache/title-{hash}`
 - Audio segments: `cache/intro-{hash}.mp3`, `cache/story-{storyId}.mp3`
-- Screenshots: `cache/screenshot-{storyId}.png` (for video generation)
+- Screenshots: `cache/screenshot-{storyId}.png` and `cache/screenshot-backdrop-{storyId}.png` (for video generation)
+- Quotes for the video: `cache/quotes-{storyId}` (unmasked)
 - Episode data for the video: `cache/episode.json` (segment order and story data, schema in `src/episode.ts`)
 - Covered stories: `cache/covered-stories` (JSON array, also cached in GitHub Actions)
 
@@ -200,8 +201,10 @@ The workflow can be triggered manually with these options:
 
 Video output (`--video` flag) generates an MP4 alongside the podcast audio:
 
-- **Screenshots**: Puppeteer captures each story URL at 1920x1080
-- **Composition**: Remotion renders video with title banner + screenshot per chapter
+- **Story scenes**: A full-screen title card shrinks to the side, the page scrolls next to it, then Hacker News quotes replace the page
+- **Screenshots**: Puppeteer captures the top of each story page as one tall image. A story without a usable page (PDF, text post, blocked page) keeps the title card until the quotes
+- **Quotes**: One OpenAI request per story picks a comment passage for each comment sentence of the narration (about 0.15 cents per story)
+- **Composition**: Remotion renders the scenes at 30 fps
 - **Audio**: ffmpeg muxes the podcast audio into the final video
 - **Output**: `output/output.mp4` and `output/youtube-chapters.txt`
 
@@ -213,21 +216,25 @@ Puppeteer Chrome browser is installed automatically via `postinstall` script whe
 
 ```
 src/video/
-├── episodeVideo.ts    # Entry point - renders the video of a finished episode
-├── timeline.ts        # Scene times from decoded audio lengths
-├── index.ts           # generateVideo(), generateYouTubeChapters()
+├── episodeVideo.ts    # Entry point - turns a finished episode into chapters and renders them
+├── benchmarkVideo.ts  # Silent video from a list of URLs
+├── index.ts           # renderVideo() - Remotion render and audio track
+├── timeline.ts        # Chapter times from decoded audio lengths
+├── narration.ts       # Splits the spoken text into sentences and finds its sections
+├── speechTiming.ts    # Start time of each sentence, from pauses in the audio
+├── storyScenes.ts     # When each scene of a story starts
+├── quotes/            # Quote candidates, choice, checks, and word mask
+├── screenshots.ts     # Puppeteer page capture with caching
+├── scroll.ts          # Page scroll position over time
+├── domain-handlers/   # Images for YouTube, GitHub, and X instead of a page
 ├── composition.tsx    # Main Remotion composition
 ├── remotion-entry.tsx # Remotion registerRoot entry
-├── screenshots.ts     # Puppeteer screenshot capture with caching
-├── fallback.ts        # Fallback image generation for failed screenshots
-├── types.ts           # VideoChapter, VideoProps, ChapterInput types
-├── domain-handlers/   # Domain-specific screenshot customization
-│   ├── youtube.ts     # Fetches video thumbnail instead of screenshot
-│   ├── github.ts      # Uses OpenGraph image for repo cards
-│   └── twitter.ts     # Renders tweet embed widget
+├── previewChapters.ts # Sample data for `pnpm preview:video`
+├── types.ts           # VideoChapter, VideoProps, scene and image types
 └── components/
-    ├── Chapter.tsx    # Story chapter view (title banner + screenshot)
-    └── Branding.tsx   # Intro/outro branding screen
+    ├── Story.tsx      # Story scenes: TitleCard.tsx, Page.tsx, Comments.tsx
+    ├── Intro.tsx      # Cover and previews of the first stories
+    └── Branding.tsx   # Outro
 ```
 
 ### Screenshot Capture
@@ -238,14 +245,21 @@ Uses puppeteer-extra with plugins for reliable screenshots:
 - **CSS injection**: Hides consent popups (OneTrust, CookieYes, Usercentrics, etc.)
 - **JS evaluation**: Collapses empty ad placeholders, hides shadow DOM elements
 
-Bot protection detection triggers fallback image generation when:
+A story gets no page image when:
 - Page body text < 200 characters
 - The page is blocked or an HTTP error (`loadUsablePage()` in `src/browser/fetchContent.ts`, shared with content fetching)
 
 Test URLs and fixes documented in `scripts/test-screenshots.json`. Run `pnpm test:screenshots` to verify.
 
+### Quotes
+
+- Quotes are exact text. The model returns sentence numbers, and code copies the sentences. An invalid answer gets one more request that explains the problem.
+- Copied article text, links, slurs, and sentences over 280 characters are never offered to the model.
+- Strong words are masked for display only (`quotes/language.ts`). Mild words stay.
+
 ### Video Timing
 
+- Sentence times come from pauses in the finished audio, matched to sentence lengths. This works with both voice services and needs no timestamps from them.
 - The video has its own timeline, made from decoded audio lengths. Podcast chapter times come from MP3 headers and drift about 0.4 seconds over an episode.
 - When the episode is already published, a video failure is logged as a warning and the run succeeds, so that covered-stories is saved.
 
@@ -253,5 +267,5 @@ Test URLs and fixes documented in `scripts/test-screenshots.json`. Run `pnpm tes
 
 - Write animation times in seconds, not frames
 - All Remotion packages must have the same exact version
-- Remotion uses Webpack (not Node ESM) - files in `src/video/` use `@ts-nocheck` and imports without `.js` extensions
+- Remotion uses Webpack (not Node ESM) - components in `src/video/` use `@ts-nocheck` and imports without `.js` extensions
 - Screenshots served via `publicDir` pointing to cache directory, loaded with `staticFile()`

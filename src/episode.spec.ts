@@ -4,8 +4,6 @@ import { AUDIO_ASSETS_DIR, OUTRO_ID } from '@/audio/index.js'
 import { describe, expect, it } from 'vitest'
 
 import { buildEpisodeData, resolveSegmentAudio } from './episode.js'
-import { buildChapters } from './video/episodeVideo.js'
-import { buildTimeline } from './video/timeline.js'
 
 const comment = (author: string, children: StoryDataAggregate['comments'] = []) => ({
   id: 1,
@@ -66,32 +64,5 @@ describe('resolveSegmentAudio', () => {
     expect(
       segments.map(segment => resolveSegmentAudio({ cacheDir: '/artifact', segment })),
     ).toEqual(['/artifact/segment-1.mp3', `${AUDIO_ASSETS_DIR}/outro.mp3`])
-  })
-})
-
-describe('buildChapters', () => {
-  it('keeps titles on the right story when one story has no speech', () => {
-    const episode = buildEpisodeData({
-      chapters: [
-        chapter('intro-abc', 'Intro'),
-        chapter('1', 'One'),
-        chapter('3', 'Three'),
-        chapter(OUTRO_ID, 'Outro'),
-      ],
-      stories: [story(1, 'One'), story(2, 'Two'), story(3, 'Three')],
-    })
-    const timeline = buildTimeline({
-      segments: episode.segments.map(s => ({ ...s, duration: 10 })),
-      silenceDuration: 1,
-    })
-
-    expect(
-      buildChapters({ episode, timeline }).map(({ type, title, url }) => [type, title, url]),
-    ).toEqual([
-      ['intro', 'Intro', null],
-      ['story', 'One', 'https://example.com/1'],
-      ['story', 'Three', 'https://example.com/3'],
-      ['outro', 'Outro', null],
-    ])
   })
 })

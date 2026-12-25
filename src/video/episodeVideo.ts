@@ -1,22 +1,40 @@
-import type { EpisodeData } from '@/episode.js'
+import type { EpisodeData, EpisodeStory } from '@/episode.js'
 
 import { getDecodedDuration } from '@/audio/decodedDuration.js'
 import { OUTRO_ID, SILENCE_AUDIO_PATH } from '@/audio/index.js'
-import { PODCAST_NAME, YOUTUBE_CHAPTERS_OUTPUT } from '@/constants.js'
+import { YOUTUBE_CHAPTERS_OUTPUT } from '@/constants.js'
 import { resolveSegmentAudio } from '@/episode.js'
 import { log } from '@/utils/log.js'
 import { writeToFile } from '@/utils/writeToFile.js'
 
+import type { Narration } from './narration.js'
+import type { Quote } from './quotes/chooseQuotes.js'
 import type { TimelineEntry } from './timeline.js'
-import type { ChapterInput } from './types.js'
+import type { StoryImage, StoryScenes, VideoChapter } from './types.js'
 
-import { generateVideo, generateYouTubeChapters } from './index.js'
+import { renderVideo } from './index.js'
+import { parseNarration } from './narration.js'
+import { chooseQuotes } from './quotes/chooseQuotes.js'
+import { maskStrongWords } from './quotes/language.js'
+import { captureStoryImages } from './screenshots.js'
+import { detectPauses, findSentenceStarts } from './speechTiming.js'
+import { planStoryScenes } from './storyScenes.js'
 import { buildTimeline } from './timeline.js'
+import { generateYouTubeChapters } from './youtubeChapters.js'
+
+/** What the narrator says in a story and when, with the quotes to show */
+export type StorySpeech = {
+  narration: Narration
+  quotes: (null | Quote)[]
+  sentenceStarts: number[]
+}
+
+const PREVIEW_COUNT = 3
 
 /**
  * Renders the video of a finished episode and writes its YouTube chapters.
- * @param params.cacheDir - Cache directory of the run that made the episode
  * @param params.audioPath - The full episode audio
+ * @param params.cacheDir - Cache directory of the run that made the episode
  */
 export async function generateEpisodeVideo(params: {
   audioPath: string
@@ -25,42 +43,136 @@ export async function generateEpisodeVideo(params: {
 }): Promise<void> {
   const { audioPath, cacheDir, episode } = params
 
+  const timeline = await measureTimeline({ cacheDir, episode })
+  const [images, speech] = await Promise.all([
+    captureStoryImages(episode.stories),
+    analyzeSpeech({ cacheDir, episode, timeline }),
+  ])
+
+  await renderVideo({ audioPath, chapters: buildChapters({ episode, images, speech, timeline }) })
+  await writeToFile(YOUTUBE_CHAPTERS_OUTPUT, generateYouTubeChapters(timeline))
+}
+
+/** Matches timeline entries to stories by ID, because a story without speech has no entry. */
+export function buildChapters(params: {
+  episode: EpisodeData
+  images: Map<string, StoryImage>
+  speech: Map<string, StorySpeech>
+  timeline: TimelineEntry[]
+}): VideoChapter[] {
+  const { episode, images, speech, timeline } = params
+  const playedStories = timeline.flatMap(({ storyId }) => findStory({ episode, storyId }) ?? [])
+
+  return timeline.map(({ storyId, start, end }) => {
+    const story = findStory({ episode, storyId })
+    if (!story) {
+      return storyId === OUTRO_ID
+        ? { type: 'outro', start, end }
+        : {
+            type: 'intro',
+            start,
+            end,
+            storyPreviews: playedStories
+              .slice(0, PREVIEW_COUNT)
+              .map(({ title, source, storyId: id }) => ({
+                title,
+                source,
+                image: images.get(id) ?? null,
+              })),
+          }
+    }
+
+    const image = images.get(storyId) ?? null
+    return {
+      type: 'story',
+      start,
+      end,
+      card: {
+        title: story.title,
+        source: story.source,
+        points: story.points,
+        commentCount: story.commentCount,
+        position: playedStories.indexOf(story) + 1,
+        storyCount: playedStories.length,
+        image,
+      },
+      scenes: planScenes({ hasImage: image !== null, speech: speech.get(storyId) }),
+    }
+  })
+}
+
+function planScenes(params: { hasImage: boolean; speech?: StorySpeech }): StoryScenes {
+  const { hasImage, speech } = params
+  if (!speech) {
+    return { shrinkAt: null, commentsAt: null, quotes: [] }
+  }
+  const scenes = planStoryScenes({ hasImage, ...speech })
+  return {
+    ...scenes,
+    quotes: scenes.quotes.map(quote => ({ ...quote, text: maskStrongWords(quote.text) })),
+  }
+}
+
+async function measureTimeline(params: {
+  cacheDir: string
+  episode: EpisodeData
+}): Promise<TimelineEntry[]> {
+  const { cacheDir, episode } = params
   const [silenceDuration, ...durations] = await Promise.all([
     getDecodedDuration(SILENCE_AUDIO_PATH),
     ...episode.segments.map(segment =>
       getDecodedDuration(resolveSegmentAudio({ cacheDir, segment })),
     ),
   ])
-  const timeline = buildTimeline({
+  return buildTimeline({
     segments: episode.segments.map((segment, i) => ({ ...segment, duration: durations[i] })),
     silenceDuration,
   })
-
-  await generateVideo({ audioPath, chapters: buildChapters({ episode, timeline }) })
-  await writeToFile(YOUTUBE_CHAPTERS_OUTPUT, generateYouTubeChapters({ chapters: timeline }))
-  log.info(`YouTube chapters saved to: ${YOUTUBE_CHAPTERS_OUTPUT}`)
 }
 
-/** Matches timeline entries to stories by ID, because a story without speech has no entry. */
-export function buildChapters(params: {
+async function analyzeSpeech(params: {
+  cacheDir: string
   episode: EpisodeData
   timeline: TimelineEntry[]
-}): ChapterInput[] {
-  const { episode, timeline } = params
-  return timeline.map(({ storyId, title, start, end }) => {
-    const story = episode.stories.find(s => s.storyId === storyId)
-    if (!story) {
-      const type = storyId === OUTRO_ID ? 'outro' : 'intro'
-      return { type, title, source: PODCAST_NAME, url: null, storyId, start, end }
-    }
-    return {
-      type: 'story',
-      title: story.title,
-      source: story.source,
-      url: story.url ?? `https://news.ycombinator.com/item?id=${storyId}`,
-      storyId,
-      start,
-      end,
-    }
-  })
+}): Promise<Map<string, StorySpeech>> {
+  const { cacheDir, episode, timeline } = params
+  const entries = await Promise.all(
+    episode.segments.map(async (segment, i): Promise<[string, StorySpeech][]> => {
+      const story = findStory({ episode, storyId: segment.storyId })
+      if (!story) {
+        return []
+      }
+      const narration = parseNarration(story.spokenText)
+      const [pauses, quotes] = await Promise.all([
+        detectPauses(resolveSegmentAudio({ cacheDir, segment })),
+        chooseQuotesOrNone({ narration, story }),
+      ])
+      const sentenceStarts = findSentenceStarts({
+        duration: timeline[i].speechEnd - timeline[i].start,
+        pauses,
+        sentences: narration.sentences,
+      })
+      return [[segment.storyId, { narration, quotes, sentenceStarts }]]
+    }),
+  )
+  return new Map(entries.flat())
+}
+
+/** A story without quotes is still a good scene, so a failed request does not stop the video. */
+async function chooseQuotesOrNone(params: {
+  narration: Narration
+  story: EpisodeStory
+}): Promise<(null | Quote)[]> {
+  const { narration, story } = params
+  const narrationSentences = narration.commentIndexes.map(index => narration.sentences[index])
+  try {
+    return await chooseQuotes({ narrationSentences, story })
+  } catch (error) {
+    log.warning(`[VIDEO] No quotes for "${story.title}": ${String(error)}`)
+    return narrationSentences.map(() => null)
+  }
+}
+
+function findStory(params: { episode: EpisodeData; storyId: string }): EpisodeStory | undefined {
+  return params.episode.stories.find(story => story.storyId === params.storyId)
 }

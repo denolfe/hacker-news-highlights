@@ -1,21 +1,14 @@
 // @ts-nocheck - Remotion uses Webpack which has different module resolution than Node ESM
-import { loadFont } from '@remotion/google-fonts/Inter'
-import { loadFont as loadMonoFont } from '@remotion/google-fonts/JetBrainsMono'
 import React from 'react'
 import { Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'remotion'
 
 import type { StoryPreview } from '../types'
 
 import { BACKGROUND_COLOR } from '../constants'
-
-const { fontFamily: interFont } = loadFont('normal', { subsets: ['latin'], weights: ['700'] })
-const { fontFamily: jetbrainsFont } = loadMonoFont('normal', {
-  subsets: ['latin'],
-  weights: ['400'],
-})
+import { interFont, monoFont } from '../fonts'
 
 type IntroProps = {
-  durationFrames: number
+  durationSeconds: number
   storyPreviews: StoryPreview[]
 }
 
@@ -28,19 +21,18 @@ const LOGO_ANIM_END = 1.5
 const FADE_OUT_DURATION = 0.5
 const FADE_DURATION = 1 / 3
 
-export const Intro: React.FC<IntroProps> = ({ durationFrames, storyPreviews }) => {
+export const Intro: React.FC<IntroProps> = ({ durationSeconds, storyPreviews }) => {
   const { fps, width, height } = useVideoConfig()
   const time = useCurrentFrame() / fps
 
   // Timing segments
-  const duration = durationFrames / fps
-  const fadeOutStart = duration - FADE_OUT_DURATION
+  const fadeOutStart = durationSeconds - FADE_OUT_DURATION
   const storiesDuration = fadeOutStart - LOGO_ANIM_END
   const storyCount = Math.min(storyPreviews.length, 3)
   const secondsPerStory = storyCount > 0 ? storiesDuration / storyCount : 0
 
   // Global fade out
-  const fadeOut = interpolate(time, [fadeOutStart, duration], [1, 0], {
+  const fadeOut = interpolate(time, [fadeOutStart, durationSeconds], [1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   })
@@ -161,23 +153,22 @@ export const Intro: React.FC<IntroProps> = ({ durationFrames, storyPreviews }) =
               flexDirection: 'column',
             }}
           >
-            <div style={{ height: screenshotHeight, overflow: 'hidden', borderRadius: 16 }}>
-              {story.screenshotPath ? (
+            {story.image ? (
+              <div style={{ height: screenshotHeight, overflow: 'hidden', borderRadius: 16 }}>
                 <Img
-                  src={staticFile(story.screenshotPath)}
+                  src={staticFile(story.image.file)}
                   style={{
                     width: '100%',
                     height: '100%',
                     objectFit: 'cover',
+                    objectPosition: 'top',
                   }}
                 />
-              ) : (
-                <div style={{ width: '100%', height: '100%', backgroundColor: '#2a2a2a' }} />
-              )}
-            </div>
+              </div>
+            ) : null}
             <div
               style={{
-                height: textSectionHeight,
+                height: story.image ? textSectionHeight : '100%',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'center',
@@ -187,12 +178,12 @@ export const Intro: React.FC<IntroProps> = ({ durationFrames, storyPreviews }) =
               <div
                 style={{
                   color: 'white',
-                  fontSize: 32,
+                  fontSize: story.image ? 32 : 72,
                   fontFamily: interFont,
                   fontWeight: 'bold',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
+                  whiteSpace: story.image ? 'nowrap' : 'normal',
                   padding: '0 32px',
                   opacity: titleOpacity,
                 }}
@@ -204,7 +195,7 @@ export const Intro: React.FC<IntroProps> = ({ durationFrames, storyPreviews }) =
                   color: '#888',
                   fontSize: 22,
                   marginTop: 4,
-                  fontFamily: jetbrainsFont,
+                  fontFamily: monoFont,
                   opacity: sourceOpacity,
                 }}
               >

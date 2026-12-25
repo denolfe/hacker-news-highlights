@@ -71,8 +71,8 @@ export async function handleYoutube(params: DomainHandlerParams): Promise<string
           justify-content: center;
         }
         .thumbnail {
-          max-width: 100%;
-          max-height: 100%;
+          width: 100%;
+          height: 100%;
           object-fit: contain;
         }
       </style>

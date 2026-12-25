@@ -29,7 +29,7 @@
     {
       "url": "https://www.androidauthority.com/google-sideloading-android-high-friction-process-3633468/",
       "issue": "Bot protection",
-      "fix": "Fallback image"
+      "fix": "Title card without a page"
     },
     {
       "url": "https://www.sciencealert.com/scientists-identify-brain-waves-that-define-the-limits-of-you",
@@ -64,7 +64,7 @@
     {
       "url": "https://www.reuters.com/legal/transactional/capital-one-buy-fintech-firm-brex-515-billion-deal-2026-01-22/",
       "issue": "Aggressive bot protection",
-      "fix": "Fallback image"
+      "fix": "Title card without a page"
     }
   ]
 }

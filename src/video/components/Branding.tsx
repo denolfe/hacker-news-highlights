@@ -5,17 +5,16 @@ import { Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'r
 import { BACKGROUND_COLOR } from '../constants'
 
 type BrandingProps = {
-  durationFrames: number
+  durationSeconds: number
 }
 
 const FADE_SECONDS = 1 / 3
 
-export const Branding: React.FC<BrandingProps> = ({ durationFrames }) => {
+export const Branding: React.FC<BrandingProps> = ({ durationSeconds }) => {
   const { fps, width, height } = useVideoConfig()
   const time = useCurrentFrame() / fps
 
-  const duration = durationFrames / fps
-  const fadeOut = interpolate(time, [duration - FADE_SECONDS, duration], [1, 0], {
+  const fadeOut = interpolate(time, [durationSeconds - FADE_SECONDS, durationSeconds], [1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   })

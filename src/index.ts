@@ -1,5 +1,4 @@
 import type { BenchmarkEpisode } from '@/types.js'
-import type { ChapterInput } from '@/video/types.js'
 
 import {
   generateEpisodeTitle,
@@ -9,7 +8,7 @@ import {
 } from '@/ai/index.js'
 import { adjustPronunciation } from '@/audio/adjustPronunciation.js'
 import { generateAudioFromText } from '@/audio/index.js'
-import { CACHE_DIR, EPISODE_OUTPUT, PODCAST_NAME } from '@/constants.js'
+import { CACHE_DIR, EPISODE_OUTPUT } from '@/constants.js'
 import { buildEpisodeData, loadEpisodeData, saveEpisodeData } from '@/episode.js'
 import { fetchStoryDataById, fetchTopStories } from '@/hn/index.js'
 import { parseSiteContent } from '@/hn/parseSiteContent.js'
@@ -21,8 +20,8 @@ import { loadEnvIfExists } from '@/utils/env.js'
 import { initOutputDir } from '@/utils/initOutputDir.js'
 import { log } from '@/utils/log.js'
 import { getScheduledPublishTime } from '@/utils/publishTime.js'
+import { generateBenchmarkVideo } from '@/video/benchmarkVideo.js'
 import { generateEpisodeVideo } from '@/video/episodeVideo.js'
-import { generateVideo } from '@/video/index.js'
 import { captureScreenshot } from '@/video/screenshots.js'
 import minimist from 'minimist'
 import fs from 'node:fs'
@@ -139,43 +138,8 @@ async function main() {
     const benchmarkPath = path.resolve(benchmarkFile)
     const benchmarkData: BenchmarkEpisode = JSON.parse(fs.readFileSync(benchmarkPath, 'utf-8'))
 
-    const { chapterDurationSeconds, intro, stories } = benchmarkData
-    log.info(`[BENCHMARK] Loaded ${stories.length} stories, ${chapterDurationSeconds}s per chapter`)
-
-    const chapters: ChapterInput[] = []
-
-    if (intro) {
-      chapters.push({
-        type: 'intro',
-        title: intro.title,
-        source: PODCAST_NAME,
-        url: null,
-        storyId: 'benchmark-intro',
-        start: 0,
-        end: chapterDurationSeconds,
-      })
-    }
-
-    const storyOffset = intro ? 1 : 0
-    stories.forEach((story, index) => {
-      const hostname = new URL(story.url).hostname.replace(/^www\./, '')
-      const storyId = `benchmark-${hostname}-${index}`
-      const chapterIndex = index + storyOffset
-      const start = chapterIndex * chapterDurationSeconds
-      const end = start + chapterDurationSeconds
-
-      chapters.push({
-        type: 'story',
-        title: story.title,
-        source: story.source,
-        url: story.url,
-        storyId,
-        start,
-        end,
-      })
-    })
-
-    await generateVideo({ chapters })
+    log.info(`[BENCHMARK] Loaded ${benchmarkData.stories.length} stories`)
+    await generateBenchmarkVideo(benchmarkData)
     log.info('[BENCHMARK] Done!')
     return
   }

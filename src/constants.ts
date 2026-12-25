@@ -1,6 +1,10 @@
 import { fileURLToPath } from 'node:url'
 import path from 'path'
 
+import { PODCAST_NAME } from './podcastName.js'
+
+export { PODCAST_NAME }
+
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
@@ -10,7 +14,6 @@ export const OUTPUT_DIR = path.resolve(dirname, '../output')
 export const EPISODE_OUTPUT = path.resolve(OUTPUT_DIR, 'output.mp3')
 export const VIDEO_OUTPUT = path.resolve(OUTPUT_DIR, 'output.mp4')
 export const YOUTUBE_CHAPTERS_OUTPUT = path.resolve(OUTPUT_DIR, 'youtube-chapters.txt')
-export const PODCAST_NAME = 'Hacker News Highlights'
 
 export const podcastOutro = `Thank you for joining us on another episode of the ${PODCAST_NAME}. Have a great day!`
 export const podcastOutroWithGitHub = `Thank you for joining us on another episode of the ${PODCAST_NAME}. If you have suggestions to improve the podcast, feel free to leave them on GitHub. Have a great day!`

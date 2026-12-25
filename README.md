@@ -14,7 +14,7 @@
 - **AI Summaries**: gpt-5.6-luna summarizes story content and top comments
 - **Text-to-Speech**: OpenAI TTS or ElevenLabs voice synthesis
 - **Podcast Publishing**: Automatic upload to Transistor.fm
-- **Video Output**: YouTube-ready MP4 with story screenshots and chapter timestamps
+- **Video Output**: YouTube-ready MP4 with scrolling story pages, Hacker News quotes, and chapter timestamps
 
 ## Support
 
