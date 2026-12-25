@@ -47,10 +47,11 @@ export const Intro: React.FC<IntroProps> = ({ dateLabel, nextCard, scenes, stori
       : appear(highlights[index].at) * (1 - appear(highlights[index + 1]?.at ?? leaveAt))
   }
   const firstAt = highlights[0]?.at ?? leaveAt
+  const focus = progress({ at: firstAt - 0.45, duration: 1, time })
   const camera = highlights.reduce(
     (from, { row, at }) => {
       const zoom = 1.22 + Math.max(0, time - at) * 0.008
-      const to = getPageCamera({ row, screenX: WALL_CENTER, zoom })
+      const to = getPageCamera({ focus, row, screenX: WALL_CENTER, zoom })
       return mixCameras(from, to, progress({ at: at - 0.45, duration: 1, time }))
     },
     getWideCamera({ screenX: mix(1130, WALL_CENTER - 20, list), time }),
@@ -62,7 +63,7 @@ export const Intro: React.FC<IntroProps> = ({ dateLabel, nextCard, scenes, stori
     >
       <PageWall
         camera={camera}
-        focus={progress({ at: firstAt - 0.45, duration: 1, time })}
+        focus={focus}
         highlight={highlight}
         stories={stories.slice(0, MAX_ROWS)}
         time={time}

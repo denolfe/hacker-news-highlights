@@ -12,7 +12,8 @@ const PAGE_HEIGHT = 660
 const GAP = 44
 /** Grid position of each list row, so that the camera travels between the first stories */
 const GRID_POSITIONS = [6, 2, 8, 0, 1, 3, 4, 5, 7, 9]
-const UNFOCUSED_BLUR = 22
+/** Column gap next to a highlighted page, so that the page to its left is behind the list */
+const FOCUS_COLUMN_GAP = 150
 
 /** Shows the point (x, y) of the wall at the given screen position */
 export type Camera = { x: number; y: number; scale: number; rotation: number; screenX: number }
@@ -21,7 +22,7 @@ type PageWallProps = {
   camera: Camera
   /** How much each story is highlighted, by list row */
   highlight: (row: number) => number
-  /** 0 = the whole wall is sharp, 1 = only the highlighted page is */
+  /** 0 = an even wall, 1 = one page stands apart and the others are darker */
   focus: number
   stories: StoryPreview[]
   time: number
@@ -41,7 +42,7 @@ export const PageWall: React.FC<PageWallProps> = ({ camera, focus, highlight, st
       {GRID_POSITIONS.map((position, i) => {
         const story = stories[i % stories.length]
         const lit = i < stories.length ? highlight(i) : 0
-        const blur = focus * (1 - lit) * UNFOCUSED_BLUR
+        const center = getPageCenter({ focus, row: i })
         const enter = progress({
           at: 0.05 + (position % COLUMNS) * 0.08,
           duration: 0.7,
@@ -53,14 +54,13 @@ export const PageWall: React.FC<PageWallProps> = ({ camera, focus, highlight, st
             key={position}
             style={{
               position: 'absolute',
-              left: getPageCenter(i).x - PAGE_WIDTH / 2,
-              top: getPageCenter(i).y - PAGE_HEIGHT / 2,
+              left: center.x - PAGE_WIDTH / 2,
+              top: center.y - PAGE_HEIGHT / 2,
               width: PAGE_WIDTH,
               height: PAGE_HEIGHT,
               overflow: 'hidden',
               borderRadius: 12,
               background: '#2b2b2b',
-              filter: blur > 0.1 ? `blur(${blur}px)` : 'none',
               opacity: enter,
               transform: `translateY(${mix(140, 0, enter)}px)`,
             }}
@@ -119,8 +119,14 @@ export function getWideCamera(params: { screenX: number; time: number }): Camera
 }
 
 /** Centers the page of a list row at the given screen position. */
-export function getPageCamera(params: { row: number; screenX: number; zoom: number }): Camera {
-  return { ...getPageCenter(params.row), scale: params.zoom, rotation: 0, screenX: params.screenX }
+export function getPageCamera(params: {
+  focus: number
+  row: number
+  screenX: number
+  zoom: number
+}): Camera {
+  const { focus, row, screenX, zoom } = params
+  return { ...getPageCenter({ focus, row }), scale: zoom, rotation: 0, screenX }
 }
 
 export function mixCameras(from: Camera, to: Camera, amount: number): Camera {
@@ -133,10 +139,11 @@ export function mixCameras(from: Camera, to: Camera, amount: number): Camera {
   }
 }
 
-function getPageCenter(index: number): { x: number; y: number } {
-  const position = GRID_POSITIONS[index]
+function getPageCenter(params: { focus: number; row: number }): { x: number; y: number } {
+  const position = GRID_POSITIONS[params.row]
+  const columnGap = mix(GAP, FOCUS_COLUMN_GAP, params.focus)
   return {
-    x: (position % COLUMNS) * (PAGE_WIDTH + GAP) + PAGE_WIDTH / 2,
+    x: (position % COLUMNS) * (PAGE_WIDTH + columnGap) + PAGE_WIDTH / 2,
     y: Math.floor(position / COLUMNS) * (PAGE_HEIGHT + GAP) + PAGE_HEIGHT / 2,
   }
 }
