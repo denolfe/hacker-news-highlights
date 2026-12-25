@@ -65,6 +65,8 @@ function applyPronunciationRules(text: string): string {
       .replace(/\bsha\b/gi, 'shah')
       .replace(/\bmeta\b/gi, 'med-uh')
       .replace(/\bkimi\b/gi, 'kimmy') // TTS intermittently says "keemee", mostly at the end of a sentence
+      .replace(/\bcuda\b/gi, 'coo-duh')
+      .replace(/\bCUDA(?=[A-Z])/g, 'coo-duh ') // Fused product names, e.g. CUDASW++
       .replace(/~(\d+)%/g, '~$1 percent')
 
       // SWE (software engineering), often fused into names like DeepSWE or SWEbench.

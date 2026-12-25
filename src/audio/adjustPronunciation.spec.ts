@@ -131,6 +131,19 @@ describe('adjustPronunciation', () => {
   })
 
   test.each([
+    ['Beating optimized CUDA with Rust', 'Beating optimized coo-duh with Rust'],
+    ['the Cuda baseline', 'the coo-duh baseline'],
+    ['CUDA’s compiler', 'coo-duh’s compiler'],
+    ['CUDA-like', 'coo-duh-like'],
+    ['CUDA 12.4', 'coo-duh 12-point-4'],
+    ['faster than CUDASW++ 4.0', 'faster than coo-duh SW++ 4-point-0'],
+    ['barracuda', 'barracuda'], // no change
+    ['Barracuda Networks', 'Barracuda Networks'], // no change
+  ])('pronounces CUDA as "coo-duh": %s', (input, expected) => {
+    expect(adjustPronunciation(input)).toBe(expected)
+  })
+
+  test.each([
     ['gpt-5.2', 'gpt-5-point-2'], // case insensitive
     ['v1.2', 'v1-point-2'],
     ['Python 3.9', 'Python 3-point-9'],
