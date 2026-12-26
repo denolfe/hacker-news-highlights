@@ -13,6 +13,9 @@ import { needsBrowserFetch, parseSiteContent } from './parseSiteContent.js'
 
 const logger = childLogger('HN')
 
+/** Popular stories can stay on the front page for days after an episode covers them. */
+const COVERED_STORY_WINDOW_DAYS = 7
+
 /** Thrown when a story URL fetch succeeds but yields no usable content. */
 class EmptyContentError extends Error {
   constructor(public readonly url: string) {
@@ -324,7 +327,7 @@ function extractComment(
 }
 
 /**
- * Retrieves covered stories from cache and filters out stories that are older than 36 hours.
+ * Retrieves covered stories from cache and drops those older than `COVERED_STORY_WINDOW_DAYS`.
  */
 async function getRecentlyCoveredStories() {
   const covered = await readFromCache('covered-stories')
@@ -332,11 +335,10 @@ async function getRecentlyCoveredStories() {
 
   const coveredStories: CoveredStory[] = rawCoveredStories
     .map(story => {
-      // Filter out stories that are older than 36 hours
       const coveredAt = new Date(story.coveredAt)
-      if (Date.now() - coveredAt.getTime() > 36 * 60 * 60 * 1000) {
+      if (Date.now() - coveredAt.getTime() > COVERED_STORY_WINDOW_DAYS * 24 * 60 * 60 * 1000) {
         logger.info(
-          `Story ${story.id} was covered more than 36 hours ago. Removing from covered story cache.`,
+          `Story ${story.id} was covered more than ${COVERED_STORY_WINDOW_DAYS} days ago. Removing from covered story cache.`,
         )
         return null
       }

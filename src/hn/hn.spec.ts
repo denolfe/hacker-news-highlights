@@ -1,4 +1,5 @@
 import { fetchContentWithBrowser, UnusablePageError } from '@/browser/fetchContent.js'
+import { readFromCache } from '@/utils/cache.js'
 import { faker } from '@faker-js/faker'
 import { readFileSync } from 'node:fs'
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -181,6 +182,36 @@ describe('hn', () => {
 
     expect(topStories).toHaveLength(1)
   })
+
+  test.each([
+    { coveredHoursAgo: 48, expectedStoryId: 2 },
+    { coveredHoursAgo: 8 * 24, expectedStoryId: 1 },
+  ])(
+    'fetchTopStories - selects story $expectedStoryId when story 1 was covered $coveredHoursAgo hours ago',
+    async ({ coveredHoursAgo, expectedStoryId }) => {
+      const coveredAt = new Date(Date.now() - coveredHoursAgo * 60 * 60 * 1000)
+      vi.mocked(readFromCache).mockResolvedValueOnce(JSON.stringify([{ id: 1, coveredAt }]))
+      global.fetch = vi.fn().mockImplementation((url: string) => {
+        if (url.startsWith('https://hn.algolia.com/api/v1/search?')) {
+          return jsonResponse({
+            hits: [1, 2].map(id => ({
+              title: `Story ${id}`,
+              url: `https://example.com/${id}`,
+              story_id: id,
+            })),
+          })
+        }
+        if (url.startsWith('https://hn.algolia.com/api/v1/items/')) {
+          return jsonResponse(makeStoryDataById())
+        }
+        return textResponse(makeStoryHtml())
+      })
+
+      const topStories = await fetchTopStories(1)
+
+      expect(topStories.map(s => s.storyId)).toEqual([expectedStoryId])
+    },
+  )
 
   test('fetchTopStories - Ask HN, no url', async () => {
     const storyText = 'Hey HN, I have a question...'
