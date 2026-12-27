@@ -30,6 +30,20 @@ export function parseNarration(spokenText: string): Narration {
   }
 }
 
+/**
+ * Finds the sentences to show for the spoken ones: the same text without pronunciation spelling.
+ * @param params.summary - The summary as written; null when the episode did not save it
+ */
+export function getDisplaySentences(params: {
+  sentences: string[]
+  summary: null | string
+}): string[] {
+  const { sentences, summary } = params
+  const written = splitSentences(summary ?? '')
+  // Times belong to spoken sentences, so the two lists must line up
+  return written.length === sentences.length ? written : sentences
+}
+
 export function splitSentences(spokenText: string): string[] {
   return spokenText.replace(/\s+/g, ' ').trim().split(SENTENCE_BREAK)
 }

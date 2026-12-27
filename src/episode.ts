@@ -29,6 +29,10 @@ const episodeSchema = z.object({
       commentCount: z.number(),
       topLevelComments: z.array(z.object({ author: z.string(), html: z.string() })),
       spokenText: z.string(),
+      /** The summary before pronunciation adjustments; null in episodes that did not save it */
+      summary: z.string().nullable().default(null),
+      /** Text of a text post; null for a story with a link */
+      postHtml: z.string().nullable().default(null),
     }),
   ),
 })
@@ -62,6 +66,8 @@ export function buildEpisodeData(params: {
         .filter(comment => comment.author && comment.text)
         .map(comment => ({ author: comment.author, html: comment.text })),
       spokenText: story.summary ?? '',
+      summary: story.originalSummary ?? null,
+      postHtml: story.url ? null : story.content,
     })),
   }
 }
@@ -74,6 +80,18 @@ export async function saveEpisodeData(episode: EpisodeData): Promise<void> {
 export async function loadEpisodeData(cacheDir: string): Promise<EpisodeData> {
   const content = await fs.readFile(path.resolve(cacheDir, EPISODE_DATA_FILE), 'utf-8')
   return episodeSchema.parse(JSON.parse(content))
+}
+
+/** Finds the HTML that the summary was made from. Null when the site blocked the download. */
+export async function loadStoryHtml(params: {
+  cacheDir: string
+  story: EpisodeStory
+}): Promise<null | string> {
+  const { cacheDir, story } = params
+  if (story.postHtml !== null) {
+    return story.postHtml
+  }
+  return fs.readFile(path.resolve(cacheDir, `story-${story.storyId}`), 'utf-8').catch(() => null)
 }
 
 /** The outro is a file in the repo; all other segments are in the cache of their run */

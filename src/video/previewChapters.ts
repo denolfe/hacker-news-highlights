@@ -57,6 +57,7 @@ export const PREVIEW_CHAPTERS: VideoChapter[] = [
     nextBackdropFile: null,
     scenes: {
       shrinkAt: 2,
+      keyPoints: [],
       commentsAt: 5,
       quotes: QUOTES.map((quote, i) => ({ ...quote, at: 5.6 + i * 2.5 })),
     },
@@ -75,7 +76,15 @@ export const PREVIEW_CHAPTERS: VideoChapter[] = [
       image: null,
     },
     nextBackdropFile: null,
-    scenes: { shrinkAt: 3, commentsAt: 3, quotes: [{ ...QUOTES[0], at: 3.6 }] },
+    scenes: {
+      shrinkAt: 1.5,
+      keyPoints: [
+        { text: 'The post asked for the longest title that fits.', at: 2.1 },
+        { text: 'It ran on macOS. '.repeat(10).trim(), at: 3.5 },
+      ],
+      commentsAt: 5.5,
+      quotes: [{ ...QUOTES[0], at: 6.1 }],
+    },
   },
   {
     type: 'story',
@@ -91,7 +100,7 @@ export const PREVIEW_CHAPTERS: VideoChapter[] = [
       image: null,
     },
     nextBackdropFile: null,
-    scenes: { shrinkAt: null, commentsAt: null, quotes: [] },
+    scenes: { shrinkAt: null, keyPoints: [], commentsAt: null, quotes: [] },
   },
   { type: 'outro', start: 38, end: 40 },
 ]

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseNarration } from './narration.js'
+import { getDisplaySentences, parseNarration } from './narration.js'
 
 const text = `Title: Neon vs. Opus: we measured it.
 
@@ -39,5 +39,23 @@ describe('parseNarration', () => {
 
   it('starts the body at the first sentence without a source line', () => {
     expect(parseNarration('Some text. More text.').bodyIndex).toBe(0)
+  })
+})
+
+describe('getDisplaySentences', () => {
+  const sentences = ['It runs on mack-OS.', 'Version 1-point-5 is out.']
+
+  it('uses the summary as written', () => {
+    expect(
+      getDisplaySentences({ sentences, summary: 'It runs on macOS. Version 1.5 is out.' }),
+    ).toEqual(['It runs on macOS.', 'Version 1.5 is out.'])
+  })
+
+  it('uses the spoken sentences when the summary does not line up with them', () => {
+    expect(getDisplaySentences({ sentences, summary: 'Only one sentence.' })).toEqual(sentences)
+  })
+
+  it('uses the spoken sentences without a summary', () => {
+    expect(getDisplaySentences({ sentences, summary: null })).toEqual(sentences)
   })
 })

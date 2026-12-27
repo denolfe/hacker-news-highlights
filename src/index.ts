@@ -205,6 +205,7 @@ async function main() {
       ? {
           ...s,
           summary: adjustPronunciation(s.summary),
+          originalSummary: s.summary,
         }
       : s
   })

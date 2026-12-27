@@ -3,7 +3,7 @@ import type { EpisodeData, EpisodeStory } from '@/episode.js'
 import { getDecodedDuration } from '@/audio/decodedDuration.js'
 import { OUTRO_ID, SILENCE_AUDIO_PATH } from '@/audio/index.js'
 import { YOUTUBE_CHAPTERS_OUTPUT } from '@/constants.js'
-import { resolveSegmentAudio } from '@/episode.js'
+import { loadStoryHtml, resolveSegmentAudio } from '@/episode.js'
 import { log } from '@/utils/log.js'
 import { writeToFile } from '@/utils/writeToFile.js'
 
@@ -14,7 +14,7 @@ import type { StoryImage, StoryScenes, VideoChapter } from './types.js'
 
 import { renderVideo } from './index.js'
 import { parseIntro, planIntroScenes } from './introScenes.js'
-import { parseNarration } from './narration.js'
+import { getDisplaySentences, parseNarration } from './narration.js'
 import { chooseQuotes } from './quotes/chooseQuotes.js'
 import { maskStrongWords } from './quotes/language.js'
 import { captureStoryImages } from './screenshots.js'
@@ -25,6 +25,8 @@ import { generateYouTubeChapters } from './youtubeChapters.js'
 
 /** What the narrator says in a story and when, with the quotes to show */
 export type StorySpeech = {
+  /** Text to show for each narration sentence */
+  displaySentences: string[]
   narration: Narration
   quotes: (null | Quote)[]
   sentenceStarts: number[]
@@ -47,7 +49,7 @@ export async function generateEpisodeVideo(params: {
 
   const timeline = await measureTimeline({ cacheDir, episode })
   const [images, introPhraseStarts, speech] = await Promise.all([
-    captureStoryImages(episode.stories),
+    captureImages({ cacheDir, episode }),
     findIntroPhraseStarts({ cacheDir, episode, timeline }),
     analyzeSpeech({ cacheDir, episode, timeline }),
   ])
@@ -55,6 +57,21 @@ export async function generateEpisodeVideo(params: {
   const chapters = buildChapters({ episode, images, introPhraseStarts, speech, timeline })
   await renderVideo({ audioPath, chapters })
   await writeToFile(YOUTUBE_CHAPTERS_OUTPUT, generateYouTubeChapters(timeline))
+}
+
+async function captureImages(params: {
+  cacheDir: string
+  episode: EpisodeData
+}): Promise<Map<string, StoryImage>> {
+  const { cacheDir, episode } = params
+  return captureStoryImages(
+    await Promise.all(
+      episode.stories.map(async story => ({
+        ...story,
+        html: await loadStoryHtml({ cacheDir, story }),
+      })),
+    ),
+  )
 }
 
 /** Matches timeline entries to stories by ID, because a story without speech has no entry. */
@@ -115,7 +132,7 @@ export function buildChapters(params: {
 function planScenes(params: { hasImage: boolean; speech?: StorySpeech }): StoryScenes {
   const { hasImage, speech } = params
   if (!speech) {
-    return { shrinkAt: null, commentsAt: null, quotes: [] }
+    return { shrinkAt: null, keyPoints: [], commentsAt: null, quotes: [] }
   }
   const scenes = planStoryScenes({ hasImage, ...speech })
   return {
@@ -186,7 +203,11 @@ async function analyzeSpeech(params: {
         pauses,
         sentences: narration.sentences,
       })
-      return [[segment.storyId, { narration, quotes, sentenceStarts }]]
+      const displaySentences = getDisplaySentences({
+        sentences: narration.sentences,
+        summary: story.summary,
+      })
+      return [[segment.storyId, { displaySentences, narration, quotes, sentenceStarts }]]
     }),
   )
   return new Map(entries.flat())

@@ -17,6 +17,8 @@ const story = (storyId: string): EpisodeStory => ({
   commentCount: 20,
   topLevelComments: [],
   spokenText: '',
+  summary: null,
+  postHtml: null,
 })
 
 const image: StoryImage = { file: 'a.png', backdropFile: 'b.png', kind: 'page', panelHeight: 2000 }
@@ -37,6 +39,7 @@ const chapters = buildChapters({
       {
         narration: { sentences: [], bodyIndex: 1, commentIndexes: [2] },
         quotes: [{ author: 'ann', text: 'No shit.' }],
+        displaySentences: [],
         sentenceStarts: [0, 4, 8],
       },
     ],
@@ -95,6 +98,7 @@ describe('buildChapters', () => {
 
     expect(chapter.type === 'story' && chapter.scenes).toEqual({
       shrinkAt: 4,
+      keyPoints: [],
       commentsAt: 8,
       quotes: [{ author: 'ann', text: 'No s***.', at: 8.6 }],
     })

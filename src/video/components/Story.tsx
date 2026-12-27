@@ -9,6 +9,7 @@ import { interFont } from '../fonts'
 import { ENTER_EASING, mix, progress } from '../motion'
 import { Backdrop } from './Backdrop'
 import { Comments } from './Comments'
+import { KeyPoints } from './KeyPoints'
 import { Page } from './Page'
 import { TitleCard } from './TitleCard'
 
@@ -32,19 +33,20 @@ export const Story: React.FC<StoryProps> = ({
 }) => {
   const { fps } = useVideoConfig()
   const time = useCurrentFrame() / fps
-  const { commentsAt, quotes, shrinkAt } = scenes
+  const { commentsAt, keyPoints, quotes, shrinkAt } = scenes
   const { image } = card
+  const hasFirstPanel = image !== null || keyPoints.length > 0
 
   const closeAt = durationSeconds - CLOSE_DURATION
   const backdropFile = time < closeAt ? (image?.backdropFile ?? null) : nextBackdropFile
   const shrink = shrinkAt === null ? 0 : progress({ at: shrinkAt, duration: SHRINK_DURATION, time })
   const close = progress({ at: closeAt, duration: CLOSE_DURATION - 0.1, time })
   const open = shrink * (1 - close)
-  // Without a page, the comments are already in place behind the title card
+  // Without a panel before them, the comments are already in place behind the title card
   const comments =
     commentsAt === null
       ? 0
-      : image
+      : hasFirstPanel
         ? progress({ at: commentsAt, duration: PANEL_DURATION, time })
         : 1
 
@@ -62,7 +64,7 @@ export const Story: React.FC<StoryProps> = ({
           overflow: 'hidden',
         }}
       >
-        {image && shrinkAt !== null && comments < 1 ? (
+        {hasFirstPanel && shrinkAt !== null && comments < 1 ? (
           <div
             style={{
               position: 'absolute',
@@ -70,7 +72,11 @@ export const Story: React.FC<StoryProps> = ({
               transform: `translateX(${mix(220, 0, shrink) - comments * 300}px)`,
             }}
           >
-            <Page image={image} time={time - shrinkAt - SHRINK_DURATION} />
+            {image ? (
+              <Page image={image} time={time - shrinkAt - SHRINK_DURATION} />
+            ) : (
+              <KeyPoints points={keyPoints} time={time} />
+            )}
           </div>
         ) : null}
         {comments > 0 ? <Comments quotes={quotes} slideIn={comments} time={time} /> : null}

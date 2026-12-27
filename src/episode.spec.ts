@@ -54,6 +54,29 @@ describe('buildEpisodeData', () => {
 
     expect(stories[0].url).toBeNull()
   })
+
+  it('stores the summary as written next to the spoken text', () => {
+    const { stories } = buildEpisodeData({
+      chapters: [],
+      introText: '',
+      stories: [{ ...story(1, 'One'), originalSummary: 'On macOS.', summary: 'On mack-OS.' }],
+    })
+
+    expect(stories[0]).toMatchObject({ summary: 'On macOS.', spokenText: 'On mack-OS.' })
+  })
+
+  it('stores the text of a text post, but not of a linked page', () => {
+    const { stories } = buildEpisodeData({
+      chapters: [],
+      introText: '',
+      stories: [
+        { ...story(1, 'Ask HN'), content: 'Why?', url: undefined },
+        { ...story(2, 'Link'), content: 'Article text' },
+      ],
+    })
+
+    expect(stories.map(({ postHtml }) => postHtml)).toEqual(['Why?', null])
+  })
 })
 
 describe('resolveSegmentAudio', () => {

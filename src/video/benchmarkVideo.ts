@@ -16,7 +16,7 @@ export async function generateBenchmarkVideo(benchmark: BenchmarkEpisode): Promi
     ...story,
     storyId: `benchmark-${new URL(story.url).hostname.replace(/^www\./, '')}-${index}`,
   }))
-  const images = await captureStoryImages(stories)
+  const images = await captureStoryImages(stories.map(story => ({ ...story, html: null })))
   const getImage = (storyId: string) => images.get(storyId) ?? null
 
   const introDuration = intro ? chapterDurationSeconds : 0
@@ -54,7 +54,12 @@ export async function generateBenchmarkVideo(benchmark: BenchmarkEpisode): Promi
         image,
       },
       nextBackdropFile: getImage(stories[index + 1]?.storyId)?.backdropFile ?? null,
-      scenes: { shrinkAt: image ? SHRINK_AT : null, commentsAt: null, quotes: [] },
+      scenes: {
+        shrinkAt: image ? SHRINK_AT : null,
+        keyPoints: [],
+        commentsAt: null,
+        quotes: [],
+      },
     }
   })
 

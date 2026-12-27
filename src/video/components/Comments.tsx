@@ -5,10 +5,8 @@ import { AbsoluteFill } from 'remotion'
 import type { StoryScenes } from '../types'
 
 import { PANEL_WIDTH } from '../constants'
-import { ENTER_EASING, mix, progress } from '../motion'
-
-const ENTER_DURATION = 0.6
-const GAP = 32
+import { mix } from '../motion'
+import { Stack } from './Stack'
 
 type CommentsProps = {
   quotes: StoryScenes['quotes']
@@ -16,70 +14,35 @@ type CommentsProps = {
   time: number
 }
 
-/**
- * Stacks the quotes. The stack is centered while it fits and grows past the top edge when it
- * does not, so the newest quote is always fully visible.
- */
 export const Comments: React.FC<CommentsProps> = ({ quotes, slideIn, time }) => (
-  <AbsoluteFill
-    style={{
-      background: '#f6f6ef',
-      color: '#1a1a1a',
-      justifyContent: 'flex-end',
-      transform: `translateX(${mix(PANEL_WIDTH, 0, slideIn)}px)`,
-    }}
-  >
-    <div
-      style={{
-        minHeight: '100%',
-        flexShrink: 0,
-        boxSizing: 'border-box',
-        padding: `${64 - GAP / 2}px 72px`,
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-      }}
-    >
-      {quotes.map((quote, index) => {
-        const enter = progress({
-          at: quote.at,
-          duration: ENTER_DURATION,
-          easing: ENTER_EASING,
-          time,
-        })
-        const next = quotes[index + 1]
-        const dim = next ? progress({ at: next.at, duration: ENTER_DURATION, time }) : 0
-        return (
-          // A grid row below 1fr takes that share of its content height, so the stack grows smoothly
-          <div key={quote.at} style={{ display: 'grid', gridTemplateRows: `${enter}fr` }}>
-            <div style={{ minHeight: 0, opacity: enter * mix(1, 0.45, dim) }}>
-              <div
-                style={{
-                  background: '#fff',
-                  borderRadius: 16,
-                  boxShadow: '0 6px 28px #0000001a',
-                  margin: `${GAP / 2}px 0`,
-                  padding: '36px 44px 38px',
-                }}
-              >
-                <QuoteMark />
-                <div
-                  style={{
-                    fontSize: 40,
-                    lineHeight: 1.35,
-                    fontWeight: 500,
-                    overflowWrap: 'anywhere',
-                    textWrap: 'pretty',
-                  }}
-                >
-                  {quote.text}
-                </div>
-              </div>
-            </div>
+  <AbsoluteFill style={{ transform: `translateX(${mix(PANEL_WIDTH, 0, slideIn)}px)` }}>
+    <Stack
+      items={quotes}
+      renderItem={text => (
+        <div
+          style={{
+            background: '#fff',
+            borderRadius: 16,
+            boxShadow: '0 6px 28px #0000001a',
+            padding: '36px 44px 38px',
+          }}
+        >
+          <QuoteMark />
+          <div
+            style={{
+              fontSize: 40,
+              lineHeight: 1.35,
+              fontWeight: 500,
+              overflowWrap: 'anywhere',
+              textWrap: 'pretty',
+            }}
+          >
+            {text}
           </div>
-        )
-      })}
-    </div>
+        </div>
+      )}
+      time={time}
+    />
   </AbsoluteFill>
 )
 

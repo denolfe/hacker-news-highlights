@@ -1,5 +1,8 @@
 export type StoryDataAggregate = {
+  /** After pronunciation adjustments, when the story is ready for speech */
   summary?: string
+  /** The summary as written, for display */
+  originalSummary?: string
 } & StoryOutput
 
 export type StorySummary = {

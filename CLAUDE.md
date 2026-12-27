@@ -203,7 +203,7 @@ Video output (`--video` flag) generates an MP4 alongside the podcast audio:
 
 - **Intro**: The pages of all stories fill a wall behind the podcast name. Then the list of headlines appears, and the camera moves to the page of each story that the narrator mentions
 - **Story scenes**: A full-screen title card shrinks to the side, the page scrolls next to it, then Hacker News quotes replace the page
-- **Screenshots**: Puppeteer captures the top of each story page as one tall image. A story without a usable page (PDF, text post, blocked page) keeps the title card until the quotes
+- **Screenshots**: Puppeteer captures the top of each story page as one tall image. A story without a usable page gets a fallback (see Stories without a page)
 - **Quotes**: One OpenAI request per story picks a comment passage for each comment sentence of the narration (about 0.15 cents per story)
 - **Composition**: Remotion renders the scenes at 30 fps
 - **Audio**: ffmpeg muxes the podcast audio into the final video
@@ -226,7 +226,8 @@ src/video/
 ├── introScenes.ts     # When each scene of the intro starts
 ├── storyScenes.ts     # When each scene of a story starts
 ├── quotes/            # Quote candidates, choice, checks, and word mask
-├── screenshots.ts     # Puppeteer page capture with caching
+├── screenshots.ts     # Chooses and captures the image of each story, with caching
+├── storyPage.ts       # Remakes a page from the headline and text of a story
 ├── pageCleanup.ts     # Hides ads, popups, and consent banners before a capture
 ├── blankImage.ts      # Finds captures that show an empty page
 ├── scroll.ts          # Page scroll position over time
@@ -236,7 +237,8 @@ src/video/
 ├── previewChapters.ts # Sample data for `pnpm preview:video`
 ├── types.ts           # VideoChapter, VideoProps, scene and image types
 └── components/
-    ├── Story.tsx      # Story scenes: TitleCard.tsx, Page.tsx, Comments.tsx
+    ├── Story.tsx      # Story scenes: TitleCard.tsx, Page.tsx, KeyPoints.tsx, Comments.tsx
+    ├── Stack.tsx      # Texts that appear one by one, for key points and comments
     ├── Intro.tsx      # Podcast name, list of headlines, move to the first story
     ├── PageWall.tsx   # Wall of story pages and its camera, for the intro
     ├── Headline.tsx   # Source, title and numbers of a story
@@ -253,12 +255,20 @@ Uses puppeteer-extra with plugins for reliable screenshots:
 - **Consent banner search**: Hides floating boxes that mention cookies or privacy and have an accept or refuse button
 - **JS evaluation**: Collapses empty ad placeholders, hides shadow DOM elements
 
-A story gets no page image when:
+A page capture fails when:
 - Page body text < 200 characters
 - The captured image is blank
 - The page is blocked or an HTTP error (`loadUsablePage()` in `src/browser/fetchContent.ts`, shared with content fetching)
 
 Test URLs and fixes documented in `scripts/test-screenshots.json`. Run `pnpm test:screenshots` to verify.
+
+### Stories without a page
+
+`planCaptures()` in `screenshots.ts` lists the images to try for each story:
+
+- **PDF**: The first page
+- **Text post, or a failed page capture**: A page remade from the headline and text (`storyPage.ts`). The article text comes from the HTML in `cache/story-{storyId}`
+- **No text (blocked site) or under 400 characters**: No image. The summary sentences appear in its place as they are spoken (`KeyPoints.tsx`). They use the summary as written, not the pronunciation spelling. A remade page never contains the summary, because it would look like the words of the site
 
 ### Quotes
 
