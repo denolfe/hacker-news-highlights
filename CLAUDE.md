@@ -227,6 +227,8 @@ src/video/
 ├── storyScenes.ts     # When each scene of a story starts
 ├── quotes/            # Quote candidates, choice, checks, and word mask
 ├── screenshots.ts     # Puppeteer page capture with caching
+├── pageCleanup.ts     # Hides ads, popups, and consent banners before a capture
+├── blankImage.ts      # Finds captures that show an empty page
 ├── scroll.ts          # Page scroll position over time
 ├── domain-handlers/   # Images for YouTube, GitHub, and X instead of a page
 ├── composition.tsx    # Main Remotion composition
@@ -248,10 +250,12 @@ Uses puppeteer-extra with plugins for reliable screenshots:
 - **Stealth plugin**: Bypasses Cloudflare and basic bot detection
 - **Adblocker plugin**: Removes ads and trackers
 - **CSS injection**: Hides consent popups (OneTrust, CookieYes, Usercentrics, etc.)
+- **Consent banner search**: Hides floating boxes that mention cookies or privacy and have an accept or refuse button
 - **JS evaluation**: Collapses empty ad placeholders, hides shadow DOM elements
 
 A story gets no page image when:
 - Page body text < 200 characters
+- The captured image is blank
 - The page is blocked or an HTTP error (`loadUsablePage()` in `src/browser/fetchContent.ts`, shared with content fetching)
 
 Test URLs and fixes documented in `scripts/test-screenshots.json`. Run `pnpm test:screenshots` to verify.

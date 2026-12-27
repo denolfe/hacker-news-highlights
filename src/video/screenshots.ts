@@ -11,8 +11,10 @@ import { promisify } from 'node:util'
 
 import type { StoryImage } from './types.js'
 
+import { isBlankImage } from './blankImage.js'
 import { MAX_PAGE_HEIGHT, PAGE_HEIGHT, PAGE_WIDTH, PANEL_WIDTH } from './constants.js'
 import { getDomainHandler } from './domain-handlers/index.js'
+import { hideConsentBanners, hideDistractions } from './pageCleanup.js'
 
 type CaptureTarget = { url: null | string; storyId: string; title: string }
 
@@ -92,11 +94,17 @@ export async function captureScreenshot(params: { url: string; storyId: string }
 
       await hideDistractions(page)
       const height = await loadLazyContent(page)
+      // After the scroll, because some banners wait for the visitor to move
+      await hideConsentBanners(page)
       await page.screenshot({
         path: filepath,
         type: 'png',
         clip: { x: 0, y: 0, width: PAGE_WIDTH, height },
       })
+      if (await isBlankImage(filepath)) {
+        await fs.rm(filepath)
+        throw new Error('The captured page is blank')
+      }
       log.info(`[SCREENSHOT] Saved: ${filename}`)
     } finally {
       await browser.close()
@@ -138,154 +146,3 @@ async function createBackdrop(params: { filepath: string; storyId: string }): Pr
 function readPngSize(png: Buffer): { height: number; width: number } {
   return { width: png.readUInt32BE(16), height: png.readUInt32BE(20) }
 }
-
-/** Hides popups and ads. */
-async function hideDistractions(page: Page): Promise<void> {
-  // Try to inject CSS to hide popups/ads, continue without if CSP blocks it
-  try {
-    await page.addStyleTag({ content: HIDE_ELEMENTS_CSS })
-  } catch {
-    log.warning(`[SCREENSHOT] Could not inject CSS (CSP?), continuing without`)
-  }
-
-  // Collapse empty ad placeholder containers (have min-height but no content)
-  // Also hide Usercentrics custom elements (uc-* tags with shadow DOM)
-  // And remove gradient overlays used by paywalls
-  await page.evaluate(() => {
-    for (const el of document.querySelectorAll('*')) {
-      const tagName = el.tagName.toLowerCase()
-      // Hide Usercentrics custom elements (uc-layer, uc-layer2, etc.)
-      if (tagName.startsWith('uc-')) {
-        ;(el as HTMLElement).style.display = 'none'
-        continue
-      }
-
-      const style = window.getComputedStyle(el)
-
-      // Hide overlay-positioned elements with gradient backgrounds (paywall fade overlays)
-      // Only target fixed/absolute positioned elements to avoid hiding legitimate gradients
-      const bg = style.backgroundImage || ''
-      const position = style.position
-      const isOverlay = position === 'fixed' || position === 'absolute'
-      if (bg.includes('linear-gradient') && isOverlay) {
-        ;(el as HTMLElement).style.display = 'none'
-        continue
-      }
-
-      // Collapse empty divs with min-height (ad placeholders)
-      if (tagName === 'div') {
-        const minH = parseInt(style.minHeight) || 0
-        const text = el.textContent?.trim() || ''
-        if (minH > 100 && text.length < 50) {
-          ;(el as HTMLElement).style.minHeight = '0'
-          ;(el as HTMLElement).style.height = 'auto'
-        }
-      }
-    }
-  })
-}
-
-/** CSS to hide UI elements not covered by adblocker (consent popups, modals, ad containers) */
-const HIDE_ELEMENTS_CSS = `
-  /* X/Twitter */
-  [data-testid="BottomBar"],
-  [data-testid="sidebarColumn"],
-  [data-testid="sheetDialog"],
-
-  /* Common consent platforms */
-  #onetrust-consent-sdk,
-  #onetrust-banner-sdk,
-  .qc-cmp2-container,
-  #CybotCookiebotDialog,
-  .truste_overlay,
-  .truste_box_overlay,
-  .osano-cm-window,
-  #didomi-host,
-  .cc-window,
-  #sp_message_container,
-  /* CookieYes (cky-*) */
-  [class^="cky-"],
-  [class*=" cky-"],
-  [id^="cky-"],
-  /* Usercentrics (uc-*) */
-  #usercentrics-root,
-  [class^="uc-"],
-  [class*=" uc-"],
-  /* Termly */
-  [class^="termly-"],
-  [id^="termly-"],
-  /* iubenda */
-  #iubenda-cs-banner,
-  [class^="iubenda-"],
-  /* Klaro */
-  .klaro,
-  #klaro,
-  /* Complianz (cmplz-*) */
-  [class^="cmplz-"],
-  [id^="cmplz-"],
-  /* Cookie Notice */
-  #cookie-notice,
-  [class^="cookie-notice"],
-  /* Borlabs Cookie */
-  .BorlabsCookie,
-  #BorlabsCookieBox,
-  /* Axeptio */
-  [id^="axeptio_"],
-  [class^="axeptio-"],
-  /* Cookie Script */
-  [id^="cookiescript_"],
-  [class^="cookiescript_"],
-  /* Consentmanager.net */
-  #cmpbox,
-  [class^="cmpbox"],
-  /* LiveRamp/Evidon */
-  [class^="evidon-"],
-  [id^="evidon-"],
-  /* Generic GDPR patterns */
-  [class^="gdpr-"],
-  [id^="gdpr-"],
-  /* Modality (latimes.com legal popup) */
-  modality-custom-element,
-  [id^="modality-"],
-  [class*="cookie-banner"],
-  [class*="cookie-consent"],
-  [id*="cookie-banner"],
-  [id*="cookie-consent"],
-
-  /* Generic modal/dialog patterns - dialog and its overlay parent */
-  [role="dialog"][aria-modal="true"],
-  div[aria-hidden="true"]:has([role="dialog"]),
-
-  /* NYTimes login/registration modal */
-  #gateway-content,
-  [data-testid="inline-message"],
-  [class*="gate-"],
-  [class*="Gateway"],
-  [data-testid="paywall"],
-  [data-testid="registration-wall"],
-  /* NYTimes modal backdrop and gradient fade */
-  [class*="Backdrop"],
-  [class*="Overlay"]:has([role="dialog"]),
-  [class*="gradient" i],
-  [class*="Gradient"],
-  [class*="truncate-content" i],
-
-  /* Newsletter/subscription popups */
-  [data-testid="newsletter-popup"],
-  .newsletter-popup,
-  .subscribe-popup,
-
-  /* Ad container placeholders (adblocker blocks content, CSS hides empty containers) */
-  [class*="ad-container"],
-  [class*="ad-slot"],
-  [class*="ad-wrapper"],
-  [class*="ad-banner"],
-  [class*="advert-"],
-  [id*="google_ads"],
-  [id*="div-gpt-ad"],
-  .adsbygoogle,
-  .dfp-leaderboard-container,
-  [id^="bordeaux-"] {
-    display: none !important;
-  }
-`

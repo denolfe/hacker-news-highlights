@@ -65,6 +65,16 @@
       "url": "https://www.reuters.com/legal/transactional/capital-one-buy-fintech-firm-brex-515-billion-deal-2026-01-22/",
       "issue": "Aggressive bot protection",
       "fix": "Title card without a page"
+    },
+    {
+      "url": "https://archaeologymag.com/2026/12/pebble-mosaic-found-at-the-school-mieza-greece/",
+      "issue": "Blank page: feature names on the html element match the gradient rule",
+      "fix": "Hide rules never match html or body"
+    },
+    {
+      "url": "https://epoch.ai/data-insights/laptop-open-models-eci-gap",
+      "issue": "Cookie popup",
+      "fix": "CSS for cookie-popup"
     }
   ]
 }
