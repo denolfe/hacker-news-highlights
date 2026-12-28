@@ -7,25 +7,28 @@ const execFileAsync = promisify(execFile)
 const SAMPLE_WIDTH = 205
 /** Smallest brightness difference from the background that counts as content */
 const MIN_CONTRAST = 8
-/** Pages with content are above 8%, and empty pages are at 0% */
+/** Web pages with content are above 8%, and empty pages are at 0% */
 const MIN_CONTENT_SHARE = 0.02
 
 /** Reports if an image file shows almost nothing but its background. */
-export async function isBlankImage(filepath: string): Promise<boolean> {
+export async function isBlankImage(
+  filepath: string,
+  minContentShare = MIN_CONTENT_SHARE,
+): Promise<boolean> {
   const filter = `scale=${SAMPLE_WIDTH}:-1:flags=area,format=gray`
   const { stdout } = await execFileAsync(
     'ffmpeg',
     ['-v', 'error', '-i', filepath, '-vf', filter, '-f', 'rawvideo', 'pipe:1'],
     { encoding: 'buffer' },
   )
-  return isBlank(stdout)
+  return isBlank(stdout, minContentShare)
 }
 
 /** @param pixels - Brightness of each pixel, from 0 to 255 */
-export function isBlank(pixels: Uint8Array): boolean {
+export function isBlank(pixels: Uint8Array, minContentShare = MIN_CONTENT_SHARE): boolean {
   const background = findMostCommon(pixels)
   const contentPixels = pixels.filter(pixel => Math.abs(pixel - background) > MIN_CONTRAST).length
-  return contentPixels < pixels.length * MIN_CONTENT_SHARE
+  return contentPixels < pixels.length * minContentShare
 }
 
 function findMostCommon(pixels: Uint8Array): number {

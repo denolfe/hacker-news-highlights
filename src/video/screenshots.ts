@@ -9,7 +9,6 @@ import { execFile } from 'node:child_process'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { promisify } from 'node:util'
-import { PDFParse } from 'pdf-parse'
 
 import type { StoryImage } from './types.js'
 
@@ -23,6 +22,7 @@ import {
 } from './constants.js'
 import { getDomainHandler } from './domain-handlers/index.js'
 import { hideConsentBanners, hideDistractions } from './pageCleanup.js'
+import { isPdf, savePdfPages } from './pdfPages.js'
 import { buildStoryPage } from './storyPage.js'
 
 type CaptureTarget = {
@@ -65,11 +65,13 @@ export function planCaptures(url: null | string): CaptureKind[] {
   if (!url) {
     return ['text']
   }
-  if (getDomainHandler(url)) {
-    return ['picture']
-  }
+  const hasHandler = getDomainHandler(url) !== null
   // Text extracted from a PDF has no paragraphs, so it does not make a readable page
-  return /\.pdf$/i.test(new URL(url).pathname) ? ['pdf'] : ['page', 'text']
+  if (/\.pdf$/i.test(new URL(url).pathname)) {
+    return hasHandler ? ['pdf', 'picture'] : ['pdf']
+  }
+  // Links such as arxiv.org/pdf/2508.06471 show that they are a PDF only when the page fails
+  return hasHandler ? ['picture'] : ['page', 'pdf', 'text']
 }
 
 async function captureStoryImage(target: CaptureTarget): Promise<null | StoryImage> {
@@ -114,7 +116,7 @@ async function describeImage(params: { filepath: string; kind: CaptureKind }): P
   const { filepath, kind } = params
   const { width, height } = readPngSize(await fs.readFile(filepath))
   const panelHeight = Math.round((height / width) * PANEL_WIDTH)
-  // A landscape PDF page, such as a slide, is too low to fill the panel
+  // A PDF with a single slide is too low to fill the panel
   const isPicture = kind === 'picture' || panelHeight < VIEWPORT_HEIGHT
   return {
     file: path.basename(filepath),
@@ -161,7 +163,7 @@ async function captureStoryText(params: { page: string; storyId: string }): Prom
   })
 }
 
-/** Renders the first page of a PDF. */
+/** Renders the first pages of a PDF as one tall image. */
 async function capturePdf(params: { storyId: string; url: string }): Promise<string> {
   const { storyId, url } = params
   return getOrComputeFile(`screenshot-pdf-${storyId}.png`, async filepath => {
@@ -170,18 +172,11 @@ async function capturePdf(params: { storyId: string; url: string }): Promise<str
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`)
     }
-    const parser = new PDFParse({ data: Buffer.from(await response.arrayBuffer()) })
-    try {
-      const { pages } = await parser.getScreenshot({
-        desiredWidth: PANEL_WIDTH,
-        imageDataUrl: false,
-        partial: [1],
-      })
-      await fs.writeFile(filepath, pages[0].data)
-    } finally {
-      await parser.destroy()
+    const pdf = Buffer.from(await response.arrayBuffer())
+    if (!isPdf(pdf)) {
+      throw new Error('The file is not a PDF')
     }
-    await rejectBlankImage(filepath)
+    await savePdfPages({ filepath, pdf })
   })
 }
 

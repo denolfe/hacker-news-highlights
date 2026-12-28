@@ -228,6 +228,7 @@ src/video/
 ├── quotes/            # Quote candidates, choice, checks, and word mask
 ├── screenshots.ts     # Chooses and captures the image of each story, with caching
 ├── storyPage.ts       # Remakes a page from the headline and text of a story
+├── pdfPages.ts        # Renders the first pages of a PDF as one tall image
 ├── pageCleanup.ts     # Hides ads, popups, and consent banners before a capture
 ├── blankImage.ts      # Finds captures that show an empty page
 ├── scroll.ts          # Page scroll position over time
@@ -266,7 +267,7 @@ Test URLs and fixes documented in `scripts/test-screenshots.json`. Run `pnpm tes
 
 `planCaptures()` in `screenshots.ts` lists the images to try for each story:
 
-- **PDF**: The first page
+- **PDF**: The first pages, stacked into one tall image that scrolls (`pdfPages.ts`). Blank pages are left out. A PDF link without `.pdf` is found when its page capture fails
 - **Text post, or a failed page capture**: A page remade from the headline and text (`storyPage.ts`). The article text comes from the HTML in `cache/story-{storyId}`
 - **No text (blocked site) or under 400 characters**: No image. The summary sentences appear in its place as they are spoken (`KeyPoints.tsx`). They use the summary as written, not the pronunciation spelling. A remade page never contains the summary, because it would look like the words of the site
 

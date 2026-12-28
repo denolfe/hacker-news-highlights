@@ -5,16 +5,20 @@ import { createServer } from 'node:http'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { PANEL_WIDTH } from './constants.js'
 import { captureStoryImages } from './screenshots.js'
 
 const TEXT = 'A sentence with real content. '.repeat(40)
 const PORT = 8932
 
 describe('images for stories without a usable page', () => {
-  let pdf: Uint8Array
+  let paper: Uint8Array
+  let slide: Uint8Array
   const server = createServer((request, response) => {
-    if (request.url === '/paper.pdf') {
-      response.end(pdf)
+    if (request.url === '/paper.pdf' || request.url === '/pdf/2508.06471') {
+      response.writeHead(200, { 'Content-Type': 'application/pdf' }).end(paper)
+    } else if (request.url === '/slide.pdf') {
+      response.end(slide)
     } else {
       response.writeHead(403).end('Forbidden')
     }
@@ -23,8 +27,13 @@ describe('images for stories without a usable page', () => {
   beforeAll(async () => {
     const browser = await launchBrowser()
     const page = await browser.newPage()
-    await page.setContent(`<h1>Paper</h1><p>${TEXT}</p>`)
-    pdf = await page.pdf({ format: 'A4' })
+    const nextPage = '<div style="break-before: page">'
+    await page.setContent(
+      `<h1>Paper</h1><p>${TEXT}</p>${nextPage}&nbsp;</div>${nextPage}<p>${TEXT}</p></div>`,
+    )
+    paper = await page.pdf({ format: 'A4' })
+    await page.setContent(`<h1>Slide</h1><p>${TEXT}</p>`)
+    slide = await page.pdf({ width: 1280, height: 720 })
     await browser.close()
     server.listen(PORT)
   })
@@ -56,11 +65,19 @@ describe('images for stories without a usable page', () => {
     expect(image).toMatchObject({ kind: 'page' })
   })
 
-  it('shows the first page of a PDF', async () => {
-    const image = await capture({ html: null, url: `http://localhost:${PORT}/paper.pdf` })
-    expect(image?.kind).toBe('page')
-    // A4 is 1.41 times as high as it is wide
-    expect((image?.panelHeight ?? 0) / 1230).toBeCloseTo(1.41, 1)
+  it.each(['paper.pdf', 'pdf/2508.06471'])(
+    'stacks the pages of the PDF at /%s without the blank page',
+    async file => {
+      const image = await capture({ html: null, url: `http://localhost:${PORT}/${file}` })
+      expect(image?.kind).toBe('page')
+      // An A4 page is 1.41 times as high as it is wide
+      expect((image?.panelHeight ?? 0) / PANEL_WIDTH).toBeCloseTo(2 * 1.41, 1)
+    },
+  )
+
+  it('shows a PDF with one slide as a picture', async () => {
+    const image = await capture({ html: null, url: `http://localhost:${PORT}/slide.pdf` })
+    expect(image?.kind).toBe('picture')
   })
 
   it('gives no image when the site blocks us and there is no text', async () => {

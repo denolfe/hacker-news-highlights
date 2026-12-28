@@ -26,6 +26,10 @@ describe('isBlank', () => {
     expect(isBlank(pageWithText(0.06))).toBe(false)
   })
 
+  it('accepts a cover with only a title when the limit is lower', () => {
+    expect(isBlank(pageWithText(0.013), 0.005)).toBe(false)
+  })
+
   it('accepts a dark page with light text', () => {
     expect(isBlank(pageWithText(0.06).map(pixel => 255 - pixel))).toBe(false)
   })
