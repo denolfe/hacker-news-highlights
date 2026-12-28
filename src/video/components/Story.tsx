@@ -30,12 +30,15 @@ type StoryProps = {
   durationSeconds: number
   /** True when the scene before already shows the title card */
   hasEntered: boolean
-  /** True when this story ends on its page, in place of the title card closing */
+  /** True when this story fades to the outro, in place of the title card closing */
   isBeforeOutro: boolean
 } & Omit<StoryChapter, 'type'>
 
-/** True when the last story can end on the top of its page, for the outro to continue from. */
-export function endsOnPageTop({ card, scenes }: Pick<StoryChapter, 'card' | 'scenes'>): boolean {
+/** True when the quotes of the last story can fade to the top of its page, where the outro starts. */
+export function hasPageBehindQuotes({
+  card,
+  scenes,
+}: Pick<StoryChapter, 'card' | 'scenes'>): boolean {
   return card.image?.kind === 'page' && scenes.shrinkAt !== null && scenes.commentsAt !== null
 }
 
@@ -59,7 +62,6 @@ export const Story: React.FC<StoryProps> = ({
   // The card covers the screen again, to hide the change to the next story
   const close = isBeforeOutro ? 0 : end(STORY_END_DURATION - 0.1)
   const uncover = isBeforeOutro ? end(STORY_END_DURATION) : 0
-  const showsPageTop = isBeforeOutro && endsOnPageTop({ card, scenes })
   const backdropFile = isEnding && !isBeforeOutro ? nextBackdropFile : (image?.backdropFile ?? null)
   const shrink = shrinkAt === null ? 0 : progress({ at: shrinkAt, duration: SHRINK_DURATION, time })
   const open = shrink * (1 - close)
@@ -77,7 +79,7 @@ export const Story: React.FC<StoryProps> = ({
         backgroundColor: BACKGROUND_COLOR,
         color: '#fff',
         fontFamily: interFont,
-        opacity: showsPageTop ? 1 : 1 - uncover,
+        opacity: 1 - uncover,
       }}
     >
       <div
@@ -102,11 +104,6 @@ export const Story: React.FC<StoryProps> = ({
               <Page image={image} time={getPageTime({ durationSeconds, scenes, time })} />
             </AbsoluteFill>
             <AbsoluteFill style={{ background: '#0b0b0b', opacity: PAGE_DARKNESS * comments }} />
-            {showsPageTop && isEnding ? (
-              <AbsoluteFill style={{ opacity: uncover }}>
-                <Page image={image} time={0} />
-              </AbsoluteFill>
-            ) : null}
           </>
         ) : null}
         {!image && keyPoints.length > 0 && comments < 1 ? (
@@ -119,7 +116,7 @@ export const Story: React.FC<StoryProps> = ({
         {comments > 0 ? (
           <Comments
             isOverPage={image !== null}
-            opacity={showsPageTop ? 1 - end(STORY_END_DURATION / 2) : 1}
+            opacity={isBeforeOutro && image ? 1 - end(STORY_END_DURATION / 2) : 1}
             quotes={quotes}
             slideIn={comments}
             time={time}

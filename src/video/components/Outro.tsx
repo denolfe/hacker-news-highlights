@@ -30,12 +30,14 @@ const MAX_PAGES = 10
 /** A place on the wall that is still visible when the camera shows all pages */
 const LAST_STORY_ROW = 2
 const FADE_OUT_DURATION = 0.4
+/** Before the last story has faded out, so that the page never stands still */
+const LEAVE_PAGE_AT = 0.15
 /** Later than the entrance of every page, so that the wall is complete from the start */
 const WALL_COMPLETE_TIME = 10
 
 type OutroProps = {
   durationSeconds: number
-  /** True when the last story ends on the top of its page, which the camera then pulls back from */
+  /** True when the last story fades to the top of its page, which the camera pulls back from */
   startsOnLastPage: boolean
   /** All stories, in the order they play */
   stories: StoryPreview[]
@@ -46,15 +48,12 @@ export const Outro: React.FC<OutroProps> = ({ durationSeconds, startsOnLastPage,
   const { fps } = useVideoConfig()
   const time = useCurrentFrame() / fps
 
-  // The last story covers the outro until this time
-  const startAt = STORY_END_DURATION
   const leavePage = (delay: number, duration: number) =>
-    startsOnLastPage ? progress({ at: startAt + delay, duration, time }) : 1
+    startsOnLastPage ? progress({ at: LEAVE_PAGE_AT + delay, duration, time }) : 1
   const pullBack = leavePage(0, 1.6)
   const darken = leavePage(0.4, 1.1)
-  // Waits until the gradient is dark enough to read the name over a white page
   const enter = progress({
-    at: startAt + (startsOnLastPage ? 0.4 : 0),
+    at: STORY_END_DURATION,
     duration: 0.5,
     easing: ENTER_EASING,
     time,

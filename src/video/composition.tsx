@@ -6,7 +6,7 @@ import type { StoryPreview, VideoChapter, VideoProps } from './types'
 
 import { Intro } from './components/Intro'
 import { Outro } from './components/Outro'
-import { endsOnPageTop, Story } from './components/Story'
+import { hasPageBehindQuotes, Story } from './components/Story'
 import { BACKGROUND_COLOR, STORY_END_DURATION } from './constants'
 
 export const PodcastVideo: React.FC<VideoProps> = ({ chapters }) => {
@@ -26,7 +26,7 @@ export const PodcastVideo: React.FC<VideoProps> = ({ chapters }) => {
             durationInFrames={durationInFrames}
             from={from}
             key={index}
-            // The last story covers the outro, which starts early
+            // The last story is above the outro, which starts early, and fades to it
             style={{ zIndex: chapters.length - index }}
           >
             <Chapter
@@ -66,7 +66,7 @@ const Chapter: React.FC<ChapterProps> = ({ chapter, durationSeconds, next, previ
       return (
         <Outro
           durationSeconds={durationSeconds}
-          startsOnLastPage={previous?.type === 'story' && endsOnPageTop(previous)}
+          startsOnLastPage={previous?.type === 'story' && hasPageBehindQuotes(previous)}
           stories={stories}
         />
       )
