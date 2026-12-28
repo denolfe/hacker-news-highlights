@@ -28,6 +28,8 @@ export type IntroScenes = {
 export type StoryScenes = {
   /** When the full-screen title card shrinks to the side; null when it stays full screen */
   shrinkAt: null | number
+  /** When the page starts to scroll; null when there is no image */
+  scrollAt: null | number
   /** Summary sentences to show in place of an image; empty when there is an image */
   keyPoints: { text: string; at: number }[]
   /** When the comments panel covers the page or key points; null when there are no quotes */

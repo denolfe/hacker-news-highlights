@@ -7,14 +7,13 @@ import type { StoryImage } from '../types'
 import { PAGE_WIDTH, PANEL_WIDTH } from '../constants'
 import { scrollDistance } from '../scroll'
 
-const HOLD_SECONDS = 2
 /** 55 browser pixels per second, a comfortable reading speed */
 const SCROLL_SPEED = (55 * PANEL_WIDTH) / PAGE_WIDTH
 const PICTURE_ZOOM_PER_SECOND = 0.0015
 
 type PageProps = {
   image: StoryImage
-  /** Seconds since the page is fully visible */
+  /** Seconds since the page starts to scroll; negative before that */
   time: number
 }
 
@@ -38,7 +37,7 @@ export const Page: React.FC<PageProps> = ({ image, time }) => {
   const scroll = scrollDistance({
     maxDistance: image.panelHeight - height,
     speed: SCROLL_SPEED,
-    time: time - HOLD_SECONDS,
+    time,
   })
   return (
     <AbsoluteFill style={{ backgroundColor: '#fff' }}>

@@ -5,6 +5,7 @@ import type { VideoChapter } from './types.js'
 import { renderVideo } from './index.js'
 import { planIntroScenes } from './introScenes.js'
 import { captureStoryImages } from './screenshots.js'
+import { PAGE_STILL_SECONDS } from './storyScenes.js'
 
 /** When the title card shrinks, in place of a time from the narration */
 const SHRINK_AT = 3
@@ -55,6 +56,7 @@ export async function generateBenchmarkVideo(benchmark: BenchmarkEpisode): Promi
       },
       scenes: {
         shrinkAt: image ? SHRINK_AT : null,
+        scrollAt: image ? SHRINK_AT + PAGE_STILL_SECONDS : null,
         keyPoints: [],
         commentsAt: null,
         quotes: [],

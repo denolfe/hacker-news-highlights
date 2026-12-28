@@ -91,7 +91,8 @@ describe('buildChapters', () => {
     const [, , chapter] = chapters
 
     expect(chapter.type === 'story' && chapter.scenes).toEqual({
-      shrinkAt: 4,
+      shrinkAt: 2,
+      scrollAt: 5,
       keyPoints: [],
       commentsAt: 8,
       quotes: [{ author: 'ann', text: 'No s***.', at: 8.6 }],

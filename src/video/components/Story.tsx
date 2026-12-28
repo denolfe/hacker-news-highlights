@@ -145,18 +145,18 @@ export const Story: React.FC<StoryProps> = ({
   )
 }
 
-/** Seconds since the page is fully visible. Stops when the quotes arrive or the story ends. */
+/** Seconds since the page starts to scroll. Stops when the quotes arrive or the story ends. */
 function getPageTime(params: {
   durationSeconds: number
   scenes: StoryChapter['scenes']
   time: number
 }): number {
   const { durationSeconds, scenes, time } = params
-  const visibleAt = (scenes.shrinkAt ?? 0) + SHRINK_DURATION
+  const scrollAt = scenes.scrollAt ?? 0
   const stopAt = scenes.commentsAt ?? durationSeconds - STORY_END_DURATION
   return slowToStop({
-    at: stopAt - visibleAt,
+    at: stopAt - scrollAt,
     duration: STORY_END_DURATION,
-    time: time - visibleAt,
+    time: time - scrollAt,
   })
 }

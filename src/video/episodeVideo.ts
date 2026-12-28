@@ -131,7 +131,7 @@ export function buildChapters(params: {
 function planScenes(params: { hasImage: boolean; speech?: StorySpeech }): StoryScenes {
   const { hasImage, speech } = params
   if (!speech) {
-    return { shrinkAt: null, keyPoints: [], commentsAt: null, quotes: [] }
+    return { shrinkAt: null, scrollAt: null, keyPoints: [], commentsAt: null, quotes: [] }
   }
   const scenes = planStoryScenes({ hasImage, ...speech })
   return {

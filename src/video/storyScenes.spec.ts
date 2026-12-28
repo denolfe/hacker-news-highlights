@@ -13,10 +13,9 @@ const params = {
 }
 
 describe('planStoryScenes', () => {
-  it('starts each scene at its narration sentence', () => {
-    const { shrinkAt, commentsAt, quotes } = planStoryScenes(params)
+  it('starts the comments and quotes at their narration sentences', () => {
+    const { commentsAt, quotes } = planStoryScenes(params)
 
-    expect(shrinkAt).toBe(3)
     expect(commentsAt).toBe(30)
     expect(quotes.map(({ author, at }) => [author, at])).toEqual([
       ['ann', 30.6],
@@ -24,6 +23,22 @@ describe('planStoryScenes', () => {
       ['cat', 50],
     ])
   })
+
+  it.each([
+    { bodyStart: 3, scrollAt: 5 },
+    { bodyStart: 10, scrollAt: 11 },
+  ])(
+    'shows the page early and scrolls it in the article part, which starts at $bodyStart',
+    ({ bodyStart, scrollAt }) => {
+      const scenes = planStoryScenes({
+        ...params,
+        sentenceStarts: [0, 2, bodyStart, 15, 30, 40, 50],
+      })
+
+      expect(scenes.shrinkAt).toBe(2)
+      expect(scenes.scrollAt).toBe(scrollAt)
+    },
+  )
 
   it('delays the comments panel until the first sentence with a quote', () => {
     const { commentsAt, quotes } = planStoryScenes({
@@ -42,7 +57,13 @@ describe('planStoryScenes', () => {
   it('keeps the title card full screen for the whole story without an image and quotes', () => {
     const scenes = planStoryScenes({ ...params, hasImage: false, quotes: [null, null, null] })
 
-    expect(scenes).toEqual({ shrinkAt: null, keyPoints: [], commentsAt: null, quotes: [] })
+    expect(scenes).toEqual({
+      shrinkAt: null,
+      scrollAt: null,
+      keyPoints: [],
+      commentsAt: null,
+      quotes: [],
+    })
   })
 
   describe('key points', () => {
