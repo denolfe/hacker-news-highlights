@@ -87,12 +87,6 @@ describe('buildChapters', () => {
     })
   })
 
-  it('closes each story on the background of the next one', () => {
-    expect(
-      chapters.flatMap(chapter => (chapter.type === 'story' ? [chapter.nextBackdropFile] : [])),
-    ).toEqual(['b.png', null])
-  })
-
   it('masks strong words in quotes', () => {
     const [, , chapter] = chapters
 

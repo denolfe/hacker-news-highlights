@@ -240,7 +240,7 @@ async function createBackdrop(filepath: string): Promise<string> {
   const filename = path.basename(filepath).replace('screenshot-', 'screenshot-backdrop-')
   return getOrComputeFile(filename, async outputPath => {
     const crop = "crop=iw:'min(ih,iw*9/16)':0:0"
-    // Strong enough that a headline on the page cannot be read behind the title
+    // Strong enough that the copy does not compete with the picture in front of it
     const blur = 'scale=192:108,gblur=sigma=14,scale=1920:1080:flags=bicubic'
     const args = ['-y', '-v', 'error', '-i', filepath, '-vf', `${crop},${blur}`]
     await execFileAsync('ffmpeg', [...args, '-frames:v', '1', outputPath])

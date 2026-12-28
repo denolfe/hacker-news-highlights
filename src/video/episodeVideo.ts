@@ -85,7 +85,7 @@ export function buildChapters(params: {
   const { episode, images, introPhraseStarts, speech, timeline } = params
   const playedStories = timeline.flatMap(({ storyId }) => findStory({ episode, storyId }) ?? [])
 
-  return timeline.map(({ storyId, start, end }, index) => {
+  return timeline.map(({ storyId, start, end }) => {
     const story = findStory({ episode, storyId })
     if (!story) {
       return storyId === OUTRO_ID
@@ -123,7 +123,6 @@ export function buildChapters(params: {
         storyCount: playedStories.length,
         image,
       },
-      nextBackdropFile: images.get(timeline[index + 1]?.storyId)?.backdropFile ?? null,
       scenes: planScenes({ hasImage: image !== null, speech: speech.get(storyId) }),
     }
   })
@@ -193,10 +192,10 @@ async function analyzeSpeech(params: {
       if (!story) {
         return []
       }
+      const narration = parseNarration(story.spokenText)
       if (narration.commentIndexes.length === 0 && story.topLevelComments.length > 0) {
         log.warning(`[VIDEO] No comments section in the narration of "${story.title}"`)
       }
-      const narration = parseNarration(story.spokenText)
       const [pauses, quotes] = await Promise.all([
         detectPauses(resolveSegmentAudio({ cacheDir, segment })),
         chooseQuotesOrNone({ narration, story }),

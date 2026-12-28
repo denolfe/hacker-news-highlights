@@ -1,7 +1,7 @@
 /** A file in the cache directory, loaded with staticFile() */
 export type StoryImage = {
   file: string
-  /** Blurred copy for the background of the full-screen title card */
+  /** Blurred copy that fills the space around a `picture` on the page wall */
   backdropFile: string
   /** `page` scrolls; `picture` is a wide image that is shown whole */
   kind: 'page' | 'picture'
@@ -58,8 +58,6 @@ export type OutroChapter = { type: 'outro' }
 export type StoryChapter = {
   type: 'story'
   card: StoryCard
-  /** Background of the next title card, shown as this story closes; null for a plain background */
-  nextBackdropFile: null | string
   scenes: StoryScenes
 }
 

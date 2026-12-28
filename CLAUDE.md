@@ -244,7 +244,6 @@ src/video/
     ├── Intro.tsx      # Podcast name, list of headlines, move to the first story
     ├── PageWall.tsx   # Wall of story pages and its camera, for the intro
     ├── Headline.tsx   # Source, title and numbers of a story
-    ├── Backdrop.tsx   # Blurred page behind the full-screen title card
     └── Outro.tsx      # Page wall with a closing line, uncovered by the last story
 ```
 

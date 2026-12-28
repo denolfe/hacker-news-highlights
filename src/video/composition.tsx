@@ -77,7 +77,6 @@ const Chapter: React.FC<ChapterProps> = ({ chapter, durationSeconds, next, previ
           durationSeconds={durationSeconds}
           hasEntered={previous?.type === 'intro'}
           isBeforeOutro={next?.type === 'outro'}
-          nextBackdropFile={chapter.nextBackdropFile}
           scenes={chapter.scenes}
         />
       )

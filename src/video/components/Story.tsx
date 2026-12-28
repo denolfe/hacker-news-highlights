@@ -14,7 +14,6 @@ import {
 import { interFont } from '../fonts'
 import { ENTER_EASING, mix, progress } from '../motion'
 import { slowToStop } from '../scroll'
-import { Backdrop } from './Backdrop'
 import { Comments } from './Comments'
 import { KeyPoints } from './KeyPoints'
 import { Page } from './Page'
@@ -47,7 +46,6 @@ export const Story: React.FC<StoryProps> = ({
   durationSeconds,
   hasEntered,
   isBeforeOutro,
-  nextBackdropFile,
   scenes,
 }) => {
   const { fps } = useVideoConfig()
@@ -57,12 +55,10 @@ export const Story: React.FC<StoryProps> = ({
   const hasFirstPanel = image !== null || keyPoints.length > 0
 
   const endAt = durationSeconds - STORY_END_DURATION
-  const isEnding = time >= endAt
   const end = (duration: number) => progress({ at: endAt, duration, time })
   // The card covers the screen again, to hide the change to the next story
   const close = isBeforeOutro ? 0 : end(STORY_END_DURATION - 0.1)
   const uncover = isBeforeOutro ? end(STORY_END_DURATION) : 0
-  const backdropFile = isEnding && !isBeforeOutro ? nextBackdropFile : (image?.backdropFile ?? null)
   const shrink = shrinkAt === null ? 0 : progress({ at: shrinkAt, duration: SHRINK_DURATION, time })
   const open = shrink * (1 - close)
   // Without a panel before them, the comments are already in place behind the title card
@@ -134,7 +130,6 @@ export const Story: React.FC<StoryProps> = ({
           background: BACKGROUND_COLOR,
         }}
       >
-        <Backdrop file={backdropFile} opacity={1 - open} />
         <TitleCard
           card={card}
           enter={index =>

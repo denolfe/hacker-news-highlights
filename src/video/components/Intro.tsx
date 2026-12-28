@@ -8,7 +8,6 @@ import { PODCAST_NAME } from '../../podcastName'
 import { BACKGROUND_COLOR, FULL_SCREEN_LEFT, FULL_SCREEN_SCALE, ORANGE } from '../constants'
 import { interFont, monoFont } from '../fonts'
 import { ENTER_EASING, mix, progress } from '../motion'
-import { Backdrop } from './Backdrop'
 import { getFirstTitleLineOffset, getTitleFontSize, Headline } from './Headline'
 import { getPageCamera, getWideCamera, mixCameras, PageWall } from './PageWall'
 
@@ -256,7 +255,7 @@ const FirstHeadline: React.FC<{ card: StoryCard; time: number }> = ({ card, time
 
   return (
     <>
-      <Backdrop file={card.image?.backdropFile ?? null} opacity={move} />
+      <AbsoluteFill style={{ backgroundColor: BACKGROUND_COLOR, opacity: move }} />
       <Headline
         card={card}
         rowStyle={index => ({
