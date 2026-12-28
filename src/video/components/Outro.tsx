@@ -3,6 +3,7 @@ import React from 'react'
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion'
 
 import type { StoryPreview } from '../types'
+import type { Camera } from './PageWall'
 
 import { PODCAST_NAME } from '../../podcastName'
 import {
@@ -12,10 +13,18 @@ import {
   PANEL_WIDTH,
   SIDE_CARD_WIDTH,
   STORY_END_DURATION,
+  VIEWPORT_HEIGHT,
 } from '../constants'
 import { interFont, monoFont } from '../fonts'
 import { ENTER_EASING, mix, progress } from '../motion'
-import { getPageCamera, getWideCamera, mixCameras, PageWall, WALL_PAGE_WIDTH } from './PageWall'
+import {
+  getPageCamera,
+  getWideCamera,
+  mixCameras,
+  PageWall,
+  WALL_PAGE_HEIGHT,
+  WALL_PAGE_WIDTH,
+} from './PageWall'
 
 const MAX_PAGES = 10
 /** A place on the wall that is still visible when the camera shows all pages */
@@ -26,21 +35,30 @@ const WALL_COMPLETE_TIME = 10
 
 type OutroProps = {
   durationSeconds: number
-  /** True when the last story uncovers its page, which the camera then pulls back from */
+  /** True when the last story ends on the top of its page, which the camera then pulls back from */
   startsOnLastPage: boolean
   /** All stories, in the order they play */
   stories: StoryPreview[]
 }
 
-/** The page wall of the intro with a closing line. Starts below the last story, which uncovers it. */
+/** The page wall of the intro with a closing line. Continues from the page of the last story. */
 export const Outro: React.FC<OutroProps> = ({ durationSeconds, startsOnLastPage, stories }) => {
   const { fps } = useVideoConfig()
   const time = useCurrentFrame() / fps
 
-  const pullBack = startsOnLastPage ? progress({ at: 0.45, duration: 1.6, time }) : 1
-  const darken = startsOnLastPage ? progress({ at: 0.9, duration: 1.1, time }) : 1
-  const soften = startsOnLastPage ? progress({ at: 0.45, duration: 1.1, time }) : 1
-  const enter = progress({ at: STORY_END_DURATION, duration: 0.5, easing: ENTER_EASING, time })
+  // The last story covers the outro until this time
+  const startAt = STORY_END_DURATION
+  const leavePage = (delay: number, duration: number) =>
+    startsOnLastPage ? progress({ at: startAt + delay, duration, time }) : 1
+  const pullBack = leavePage(0, 1.6)
+  const darken = leavePage(0.4, 1.1)
+  // Waits until the gradient is dark enough to read the name over a white page
+  const enter = progress({
+    at: startAt + (startsOnLastPage ? 0.4 : 0),
+    duration: 0.5,
+    easing: ENTER_EASING,
+    time,
+  })
   const fadeOut = progress({
     at: durationSeconds - FADE_OUT_DURATION,
     duration: FADE_OUT_DURATION,
@@ -64,12 +82,7 @@ export const Outro: React.FC<OutroProps> = ({ durationSeconds, startsOnLastPage,
         {wallStories.length > 0 ? (
           <PageWall
             camera={mixCameras(
-              getPageCamera({
-                focus,
-                row: lastRow,
-                screenX: SIDE_CARD_WIDTH + PANEL_WIDTH / 2,
-                zoom: PANEL_WIDTH / WALL_PAGE_WIDTH,
-              }),
+              getPanelCamera({ focus, row: lastRow }),
               getWideCamera({ screenX: 1130, time }),
               pullBack,
             )}
@@ -79,7 +92,7 @@ export const Outro: React.FC<OutroProps> = ({ durationSeconds, startsOnLastPage,
             time={WALL_COMPLETE_TIME}
           />
         ) : null}
-        <AbsoluteFill style={{ background: getSideGradient(soften) }} />
+        <AbsoluteFill style={{ background: getSideGradient(leavePage(0, 1.1)) }} />
         <div
           style={{
             position: 'absolute',
@@ -108,6 +121,13 @@ export const Outro: React.FC<OutroProps> = ({ durationSeconds, startsOnLastPage,
       </AbsoluteFill>
     </AbsoluteFill>
   )
+}
+
+/** Shows the top of a page in the right panel, exactly as a story shows it. */
+function getPanelCamera(params: { focus: number; row: number }): Camera {
+  const zoom = PANEL_WIDTH / WALL_PAGE_WIDTH
+  const camera = getPageCamera({ ...params, screenX: SIDE_CARD_WIDTH + PANEL_WIDTH / 2, zoom })
+  return { ...camera, y: camera.y + (VIEWPORT_HEIGHT / zoom - WALL_PAGE_HEIGHT) / 2 }
 }
 
 /** Turns the sharp edge of the side card into a soft one that also darkens the wall. */

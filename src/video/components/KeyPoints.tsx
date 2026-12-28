@@ -3,7 +3,7 @@ import React from 'react'
 
 import type { StoryScenes } from '../types'
 
-import { ORANGE } from '../constants'
+import { ORANGE, PAPER_COLOR } from '../constants'
 import { Stack } from './Stack'
 
 type KeyPointsProps = {
@@ -14,6 +14,7 @@ type KeyPointsProps = {
 /** The summary, sentence by sentence, for a story without an image. */
 export const KeyPoints: React.FC<KeyPointsProps> = ({ points, time }) => (
   <Stack
+    background={PAPER_COLOR}
     items={points}
     renderItem={text => (
       <div

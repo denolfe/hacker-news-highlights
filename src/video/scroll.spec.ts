@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { scrollDistance } from './scroll.js'
+import { scrollDistance, slowToStop } from './scroll.js'
 
 const at = (time: number, maxDistance = 1000) => scrollDistance({ maxDistance, speed: 50, time })
 
@@ -23,5 +23,21 @@ describe('scrollDistance', () => {
       expect(moved).toBeGreaterThanOrEqual(0)
       expect(moved).toBeLessThanOrEqual(50 * step + 1e-9)
     })
+  })
+})
+
+describe('slowToStop', () => {
+  const at = (time: number) => slowToStop({ at: 5, duration: 1, time })
+
+  it('runs normally until it slows down', () => {
+    expect(at(-2)).toBe(-2)
+    expect(at(5)).toBe(5)
+  })
+
+  it('slows down without a jump and then stands still', () => {
+    expect(at(5.01)).toBeCloseTo(5.01, 3)
+    expect(at(5.5)).toBeCloseTo(5.375)
+    expect(at(6)).toBe(5.5)
+    expect(at(60)).toBe(5.5)
   })
 })

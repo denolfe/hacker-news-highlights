@@ -202,9 +202,9 @@ The workflow can be triggered manually with these options:
 Video output (`--video` flag) generates an MP4 alongside the podcast audio:
 
 - **Intro**: The pages of all stories fill a wall behind the podcast name. Then the list of headlines appears, and the camera moves to the page of each story that the narrator mentions
-- **Story scenes**: A full-screen title card shrinks to the side, the page scrolls next to it, then Hacker News quotes replace the page
+- **Story scenes**: A full-screen title card shrinks to the side, the page scrolls next to it, then the page stops and blurs behind Hacker News quotes
 - **Screenshots**: Puppeteer captures the top of each story page as one tall image. A story without a usable page gets a fallback (see Stories without a page)
-- **Outro**: The quotes of the last story slide away from its page, and the camera pulls back to the wall of all pages
+- **Outro**: The quotes of the last story fade to the top of its page, and the camera pulls back from it to the wall of all pages
 - **Quotes**: One OpenAI request per story picks a comment passage for each comment sentence of the narration (about 0.15 cents per story)
 - **Composition**: Remotion renders the scenes at 30 fps
 - **Audio**: ffmpeg muxes the podcast audio into the final video

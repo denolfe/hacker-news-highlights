@@ -4,6 +4,8 @@ export const DEVICE_SCALE_FACTOR = 1
 export const FPS = 30
 export const BACKGROUND_COLOR = '#1a1a1a'
 export const ORANGE = '#ff6600'
+/** Background of the right panel when there is no page to show */
+export const PAPER_COLOR = '#f6f6ef'
 
 /** Width of the title card at the side of the screen; the page and comments use the rest */
 export const SIDE_CARD_WIDTH = 690

@@ -8,7 +8,7 @@ import { ENTER_EASING, mix, progress } from '../motion'
 
 const COLUMNS = 5
 export const WALL_PAGE_WIDTH = 600
-const PAGE_HEIGHT = 660
+export const WALL_PAGE_HEIGHT = 660
 const GAP = 44
 /** Grid position of each list row, so that the camera travels between the first stories */
 const GRID_POSITIONS = [6, 2, 8, 0, 1, 3, 4, 5, 7, 9]
@@ -55,9 +55,9 @@ export const PageWall: React.FC<PageWallProps> = ({ camera, focus, highlight, st
             style={{
               position: 'absolute',
               left: center.x - WALL_PAGE_WIDTH / 2,
-              top: center.y - PAGE_HEIGHT / 2,
+              top: center.y - WALL_PAGE_HEIGHT / 2,
               width: WALL_PAGE_WIDTH,
-              height: PAGE_HEIGHT,
+              height: WALL_PAGE_HEIGHT,
               overflow: 'hidden',
               borderRadius: 12,
               background: '#2b2b2b',
@@ -111,7 +111,7 @@ const PagePreview: React.FC<{ story: StoryPreview }> = ({ story: { image, title 
 export function getWideCamera(params: { screenX: number; time: number }): Camera {
   return {
     x: (COLUMNS * (WALL_PAGE_WIDTH + GAP)) / 2 - 30 + params.time * 26,
-    y: PAGE_HEIGHT + GAP / 2,
+    y: WALL_PAGE_HEIGHT + GAP / 2,
     scale: 0.86,
     rotation: -7,
     screenX: params.screenX,
@@ -144,6 +144,6 @@ function getPageCenter(params: { focus: number; row: number }): { x: number; y: 
   const columnGap = mix(GAP, FOCUS_COLUMN_GAP, params.focus)
   return {
     x: (position % COLUMNS) * (WALL_PAGE_WIDTH + columnGap) + WALL_PAGE_WIDTH / 2,
-    y: Math.floor(position / COLUMNS) * (PAGE_HEIGHT + GAP) + PAGE_HEIGHT / 2,
+    y: Math.floor(position / COLUMNS) * (WALL_PAGE_HEIGHT + GAP) + WALL_PAGE_HEIGHT / 2,
   }
 }

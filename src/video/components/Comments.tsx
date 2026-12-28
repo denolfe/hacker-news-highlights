@@ -4,26 +4,43 @@ import { AbsoluteFill } from 'remotion'
 
 import type { StoryScenes } from '../types'
 
-import { PANEL_WIDTH } from '../constants'
+import { PANEL_WIDTH, PAPER_COLOR } from '../constants'
 import { mix } from '../motion'
 import { Stack } from './Stack'
 
 type CommentsProps = {
+  /** True when the blurred page of the story is the background */
+  isOverPage: boolean
+  opacity: number
   quotes: StoryScenes['quotes']
+  /** Progress of the paper background as it slides in; not used over a page */
   slideIn: number
   time: number
 }
 
-export const Comments: React.FC<CommentsProps> = ({ quotes, slideIn, time }) => (
-  <AbsoluteFill style={{ transform: `translateX(${mix(PANEL_WIDTH, 0, slideIn)}px)` }}>
+export const Comments: React.FC<CommentsProps> = ({
+  isOverPage,
+  opacity,
+  quotes,
+  slideIn,
+  time,
+}) => (
+  <AbsoluteFill
+    style={{
+      opacity,
+      transform: isOverPage ? undefined : `translateX(${mix(PANEL_WIDTH, 0, slideIn)}px)`,
+    }}
+  >
     <Stack
+      background={isOverPage ? undefined : PAPER_COLOR}
+      earlierOpacity={isOverPage ? 0.6 : undefined}
       items={quotes}
       renderItem={text => (
         <div
           style={{
             background: '#fff',
             borderRadius: 16,
-            boxShadow: '0 6px 28px #0000001a',
+            boxShadow: isOverPage ? '0 14px 50px #00000066' : '0 6px 28px #0000001a',
             padding: '36px 44px 38px',
           }}
         >
