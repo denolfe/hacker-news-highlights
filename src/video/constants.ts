@@ -14,6 +14,9 @@ export const PANEL_WIDTH = VIEWPORT_WIDTH - SIDE_CARD_WIDTH
 export const FULL_SCREEN_LEFT = 140
 export const FULL_SCREEN_SCALE = 1.95
 
+/** Time at the end of a story, while the narrator is silent, to change to the next scene */
+export const STORY_END_DURATION = 0.7
+
 /** Browser viewport for page captures. Narrow, so that text is large enough to read in the panel. */
 export const PAGE_WIDTH = 820
 export const PAGE_HEIGHT = 720

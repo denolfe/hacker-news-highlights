@@ -4,7 +4,13 @@ import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion'
 
 import type { StoryChapter } from '../types'
 
-import { BACKGROUND_COLOR, PANEL_WIDTH, SIDE_CARD_WIDTH, VIEWPORT_WIDTH } from '../constants'
+import {
+  BACKGROUND_COLOR,
+  PANEL_WIDTH,
+  SIDE_CARD_WIDTH,
+  STORY_END_DURATION,
+  VIEWPORT_WIDTH,
+} from '../constants'
 import { interFont } from '../fonts'
 import { ENTER_EASING, mix, progress } from '../motion'
 import { Backdrop } from './Backdrop'
@@ -15,19 +21,28 @@ import { TitleCard } from './TitleCard'
 
 const SHRINK_DURATION = 0.9
 const PANEL_DURATION = 0.8
-/** The card covers the screen again at the end, to hide the change to the next story */
-const CLOSE_DURATION = 0.7
 
 type StoryProps = {
   durationSeconds: number
   /** True when the scene before already shows the title card */
   hasEntered: boolean
+  /** True when this story uncovers the outro below it, in place of the title card closing */
+  isBeforeOutro: boolean
 } & Omit<StoryChapter, 'type'>
+
+/** True when the quotes can slide away at the end and show the page of the story. */
+export function hasPageBehindQuotes({
+  card,
+  scenes,
+}: Pick<StoryChapter, 'card' | 'scenes'>): boolean {
+  return card.image !== null && scenes.commentsAt !== null
+}
 
 export const Story: React.FC<StoryProps> = ({
   card,
   durationSeconds,
   hasEntered,
+  isBeforeOutro,
   nextBackdropFile,
   scenes,
 }) => {
@@ -37,10 +52,15 @@ export const Story: React.FC<StoryProps> = ({
   const { image } = card
   const hasFirstPanel = image !== null || keyPoints.length > 0
 
-  const closeAt = durationSeconds - CLOSE_DURATION
-  const backdropFile = time < closeAt ? (image?.backdropFile ?? null) : nextBackdropFile
+  const endAt = durationSeconds - STORY_END_DURATION
+  const isEnding = time >= endAt
+  const end = (duration: number) => progress({ at: endAt, duration, time })
+  // The card covers the screen again, to hide the change to the next story
+  const close = isBeforeOutro ? 0 : end(STORY_END_DURATION - 0.1)
+  const uncover = isBeforeOutro ? end(STORY_END_DURATION) : 0
+  const slidesAway = hasPageBehindQuotes({ card, scenes })
+  const backdropFile = isEnding && !isBeforeOutro ? nextBackdropFile : (image?.backdropFile ?? null)
   const shrink = shrinkAt === null ? 0 : progress({ at: shrinkAt, duration: SHRINK_DURATION, time })
-  const close = progress({ at: closeAt, duration: CLOSE_DURATION - 0.1, time })
   const open = shrink * (1 - close)
   // Without a panel before them, the comments are already in place behind the title card
   const comments =
@@ -52,7 +72,12 @@ export const Story: React.FC<StoryProps> = ({
 
   return (
     <AbsoluteFill
-      style={{ backgroundColor: BACKGROUND_COLOR, color: '#fff', fontFamily: interFont }}
+      style={{
+        backgroundColor: isEnding && isBeforeOutro ? undefined : BACKGROUND_COLOR,
+        color: '#fff',
+        fontFamily: interFont,
+        opacity: slidesAway ? 1 : 1 - uncover,
+      }}
     >
       <div
         style={{
@@ -79,7 +104,13 @@ export const Story: React.FC<StoryProps> = ({
             )}
           </div>
         ) : null}
-        {comments > 0 ? <Comments quotes={quotes} slideIn={comments} time={time} /> : null}
+        {comments > 0 ? (
+          <Comments
+            quotes={quotes}
+            slideIn={comments * (slidesAway ? 1 - uncover : 1)}
+            time={time}
+          />
+        ) : null}
       </div>
       <div
         style={{
@@ -100,7 +131,7 @@ export const Story: React.FC<StoryProps> = ({
               ? 1
               : progress({ at: 0.1 + index * 0.12, duration: 0.5, easing: ENTER_EASING, time })
           }
-          exit={progress({ at: closeAt, duration: CLOSE_DURATION / 2, time })}
+          exit={end(STORY_END_DURATION / 2)}
           shrink={shrink}
         />
       </div>

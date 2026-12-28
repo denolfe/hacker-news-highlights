@@ -15,9 +15,6 @@ const VIDEO_NO_AUDIO = path.resolve(OUTPUT_DIR, 'output-no-audio.mp4')
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-const COVER_SOURCE = path.resolve(__dirname, '../../cover.png')
-const COVER_DEST = path.resolve(CACHE_DIR, 'cover.png')
-
 /** Renders chapters to `output/output.mp4`. Images must be in the cache directory. */
 export async function renderVideo(params: {
   /** Omit for a video without sound */
@@ -25,11 +22,6 @@ export async function renderVideo(params: {
   chapters: VideoChapter[]
 }): Promise<void> {
   const { audioPath, chapters } = params
-
-  // Copy cover.png to cache dir so staticFile() can find it
-  if (!fs.existsSync(COVER_DEST)) {
-    fs.copyFileSync(COVER_SOURCE, COVER_DEST)
-  }
 
   log.info('[VIDEO] Bundling Remotion project...')
   const serveUrl = await bundle({
