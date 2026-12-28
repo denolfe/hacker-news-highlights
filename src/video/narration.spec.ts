@@ -33,6 +33,25 @@ describe('parseNarration', () => {
     expect(parseNarration(longer).commentIndexes).toHaveLength(3)
   })
 
+  it('finds the comments in the last paragraph without the usual wording', () => {
+    const reworded = text.replace('In the comments, sentiment was', 'Comments were largely')
+    const { sentences, commentIndexes } = parseNarration(reworded)
+
+    expect(commentIndexes.map(i => sentences[i])).toEqual([
+      'Comments were largely positive.',
+      'Users debated "safety."',
+      'Supporters liked it.',
+    ])
+  })
+
+  it('finds the comments by their wording when the paragraphs are different', () => {
+    const { sentences, commentIndexes } = parseNarration(
+      text.replace('models. It', 'models.\n\nIt'),
+    )
+
+    expect(sentences[commentIndexes[0]]).toBe('In the comments, sentiment was positive.')
+  })
+
   it('selects nothing without a comments section', () => {
     expect(parseNarration('Title: One. Source: Two. Text.').commentIndexes).toEqual([])
   })

@@ -193,6 +193,9 @@ async function analyzeSpeech(params: {
       if (!story) {
         return []
       }
+      if (narration.commentIndexes.length === 0 && story.topLevelComments.length > 0) {
+        log.warning(`[VIDEO] No comments section in the narration of "${story.title}"`)
+      }
       const narration = parseNarration(story.spokenText)
       const [pauses, quotes] = await Promise.all([
         detectPauses(resolveSegmentAudio({ cacheDir, segment })),
