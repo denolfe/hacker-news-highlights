@@ -75,6 +75,10 @@ pnpm start --video
 # Video generation shorthand
 pnpm start:video
 
+# Render the video of an episode that CI already published. No new summaries or speech, no publish
+gh run download <run-id> -n output-and-cache -D <dir>
+pnpm start --videoFrom <dir>
+
 # Test intro generation with specific story IDs (requires exactly 3)
 pnpm start --testIntro 123,456,789
 
@@ -113,6 +117,7 @@ pnpm start --benchmark=data/custom.json  # Custom file
 - **`src/video/`** - Video generation with Remotion, Puppeteer screenshots, YouTube chapter timestamps
 - **`src/video/domain-handlers/`** - Domain-specific screenshot handlers (YouTube thumbnails, GitHub repo cards, Twitter embeds)
 - **`src/show-notes.ts`** - Generates `show-notes.txt` (episode description with links) and `transcript.txt` for output
+- **`src/episode.ts`** - Saves and loads the episode data that the video needs, so a finished episode can be rendered later
 - **`src/services.ts`** - TTS service factory (OpenAI vs ElevenLabs based on `VOICE_SERVICE` env)
 - **`src/podcast.ts`** - Transistor.fm API client for episode upload/publish
 - **`src/utils/cache.ts`** - File-based caching for summaries, audio segments, covered stories
@@ -124,7 +129,9 @@ All intermediate data is cached to `cache/` directory to avoid redundant API cal
 - Podcast intro: `cache/intro-{hash}`
 - Episode title: `cache/title-{hash}`
 - Audio segments: `cache/intro-{hash}.mp3`, `cache/story-{storyId}.mp3`
-- Screenshots: `cache/screenshot-{storyId}.png` (for video generation)
+- Screenshots: `cache/screenshot-{storyId}.png` and `cache/screenshot-backdrop-{storyId}.png` (for video generation)
+- Quotes for the video: `cache/quotes-{storyId}` (unmasked)
+- Episode data for the video: `cache/episode.json` (segment order and story data, schema in `src/episode.ts`)
 - Covered stories: `cache/covered-stories` (JSON array, also cached in GitHub Actions)
 
 In CI, `cache/covered-stories` is restored/saved via GitHub Actions cache to prevent duplicate episodes.
@@ -194,8 +201,12 @@ The workflow can be triggered manually with these options:
 
 Video output (`--video` flag) generates an MP4 alongside the podcast audio:
 
-- **Screenshots**: Puppeteer captures each story URL at 1920x1080
-- **Composition**: Remotion renders video with title banner + screenshot per chapter
+- **Intro**: The pages of all stories fill a wall behind the podcast name. Then the list of headlines appears, and the camera moves to the page of each story that the narrator mentions
+- **Story scenes**: A full-screen title card shrinks to the side after 2 seconds, the page next to it scrolls when the narrator starts on the article, then the page stops and blurs behind Hacker News quotes
+- **Screenshots**: Puppeteer captures the top of each story page as one tall image. A story without a usable page gets a fallback (see Stories without a page)
+- **Outro**: The quotes of the last story fade to the top of its page, and the camera pulls back from it to the wall of all pages
+- **Quotes**: One OpenAI request per story picks a comment passage for each comment sentence of the narration (about 0.15 cents per story)
+- **Composition**: Remotion renders the scenes at 30 fps
 - **Audio**: ffmpeg muxes the podcast audio into the final video
 - **Output**: `output/output.mp4` and `output/youtube-chapters.txt`
 
@@ -207,19 +218,33 @@ Puppeteer Chrome browser is installed automatically via `postinstall` script whe
 
 ```
 src/video/
-├── index.ts           # Entry point - generateVideo(), generateYouTubeChapters()
+├── episodeVideo.ts    # Entry point - turns a finished episode into chapters and renders them
+├── benchmarkVideo.ts  # Silent video from a list of URLs
+├── index.ts           # renderVideo() - Remotion render and audio track
+├── timeline.ts        # Chapter times from decoded audio lengths
+├── narration.ts       # Splits the spoken text into sentences and finds its sections
+├── speechTiming.ts    # Start time of each sentence, from pauses in the audio
+├── introScenes.ts     # When each scene of the intro starts
+├── storyScenes.ts     # When each scene of a story starts
+├── quotes/            # Quote candidates, choice, checks, and word mask
+├── screenshots.ts     # Chooses and captures the image of each story, with caching
+├── storyPage.ts       # Remakes a page from the headline and text of a story
+├── pdfPages.ts        # Renders the first pages of a PDF as one tall image
+├── pageCleanup.ts     # Hides ads, popups, and consent banners before a capture
+├── blankImage.ts      # Finds captures that show an empty page
+├── scroll.ts          # Page scroll position over time
+├── domain-handlers/   # Images for YouTube, GitHub, and X instead of a page
 ├── composition.tsx    # Main Remotion composition
 ├── remotion-entry.tsx # Remotion registerRoot entry
-├── screenshots.ts     # Puppeteer screenshot capture with caching
-├── fallback.ts        # Fallback image generation for failed screenshots
-├── types.ts           # VideoChapter, VideoProps, ChapterInput types
-├── domain-handlers/   # Domain-specific screenshot customization
-│   ├── youtube.ts     # Fetches video thumbnail instead of screenshot
-│   ├── github.ts      # Uses OpenGraph image for repo cards
-│   └── twitter.ts     # Renders tweet embed widget
+├── previewChapters.ts # Sample data for `pnpm preview:video`
+├── types.ts           # VideoChapter, VideoProps, scene and image types
 └── components/
-    ├── Chapter.tsx    # Story chapter view (title banner + screenshot)
-    └── Branding.tsx   # Intro/outro branding screen
+    ├── Story.tsx      # Story scenes: TitleCard.tsx, Page.tsx, KeyPoints.tsx, Comments.tsx
+    ├── Stack.tsx      # Texts that appear one by one, for key points and comments
+    ├── Intro.tsx      # Podcast name, list of headlines, move to the first story
+    ├── PageWall.tsx   # Wall of story pages and its camera, for the intro
+    ├── Headline.tsx   # Source, title and numbers of a story
+    └── Outro.tsx      # Page wall with a closing line, uncovered by the last story
 ```
 
 ### Screenshot Capture
@@ -228,15 +253,40 @@ Uses puppeteer-extra with plugins for reliable screenshots:
 - **Stealth plugin**: Bypasses Cloudflare and basic bot detection
 - **Adblocker plugin**: Removes ads and trackers
 - **CSS injection**: Hides consent popups (OneTrust, CookieYes, Usercentrics, etc.)
+- **Consent banner search**: Hides floating boxes that mention cookies or privacy and have an accept or refuse button
 - **JS evaluation**: Collapses empty ad placeholders, hides shadow DOM elements
 
-Bot protection detection triggers fallback image generation when:
+A page capture fails when:
 - Page body text < 200 characters
-- Challenge keywords detected (e.g., "verifying", "access denied", "ray id")
+- The captured image is blank
+- The page is blocked or an HTTP error (`loadUsablePage()` in `src/browser/fetchContent.ts`, shared with content fetching)
 
 Test URLs and fixes documented in `scripts/test-screenshots.json`. Run `pnpm test:screenshots` to verify.
 
+### Stories without a page
+
+`planCaptures()` in `screenshots.ts` lists the images to try for each story:
+
+- **PDF**: The first pages, stacked into one tall image that scrolls (`pdfPages.ts`). Blank pages are left out. A PDF link without `.pdf` is found when its page capture fails
+- **Text post, or a failed page capture**: A page remade from the headline and text (`storyPage.ts`). The article text comes from the HTML in `cache/story-{storyId}`
+- **No text (blocked site) or under 400 characters**: No image. The summary sentences appear in its place as they are spoken (`KeyPoints.tsx`). They use the summary as written, not the pronunciation spelling. A remade page never contains the summary, because it would look like the words of the site
+
+### Quotes
+
+- Quotes are exact text. The model returns sentence numbers, and code copies the sentences. An invalid answer gets one more request that explains the problem.
+- Copied article text, links, slurs, and sentences over 280 characters are never offered to the model.
+- Strong words are masked for display only (`quotes/language.ts`). Mild words stay.
+
+### Video Timing
+
+- Sentence times come from pauses in the finished audio, matched to sentence lengths. This works with both voice services and needs no timestamps from them.
+- The intro prompt asks for "..." between its three stories. `introScenes.ts` splits the text there, and spaces the stories evenly when the separators are missing.
+- The video has its own timeline, made from decoded audio lengths. Podcast chapter times come from MP3 headers and drift about 0.4 seconds over an episode.
+- When the episode is already published, a video failure is logged as a warning and the run succeeds, so that covered-stories is saved.
+
 ### Remotion Notes
 
-- Remotion uses Webpack (not Node ESM) - files in `src/video/` use `@ts-nocheck` and imports without `.js` extensions
+- Write animation times in seconds, not frames
+- All Remotion packages must have the same exact version
+- Remotion uses Webpack (not Node ESM) - components in `src/video/` use `@ts-nocheck` and imports without `.js` extensions
 - Screenshots served via `publicDir` pointing to cache directory, loaded with `staticFile()`

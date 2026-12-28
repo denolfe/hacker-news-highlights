@@ -15,7 +15,6 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 import { getDomainHandler } from '../src/video/domain-handlers/index.js'
-import { generateFallbackImage } from '../src/video/fallback.js'
 import { captureScreenshot } from '../src/video/screenshots.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -35,7 +34,7 @@ type Result = {
   id: string
   url: string
   issue: string
-  status: 'failed' | 'fallback' | 'screenshot'
+  status: 'failed' | 'screenshot'
   handler?: string
   error?: string
 }
@@ -87,34 +86,16 @@ async function main() {
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error)
       console.log(`  ✗ Screenshot failed: ${errorMsg}`)
-
-      try {
-        const title = domain
-        await generateFallbackImage({ title, source: domain, storyId: id })
-        console.log(`  ✓ Fallback generated\n`)
-        results.push({ id, url, issue, status: 'fallback' })
-      } catch (fallbackError) {
-        const fallbackMsg =
-          fallbackError instanceof Error ? fallbackError.message : String(fallbackError)
-        console.log(`  ✗ Fallback failed: ${fallbackMsg}\n`)
-        results.push({ id, url, issue, status: 'failed', error: fallbackMsg })
-      }
+      results.push({ id, url, issue, status: 'failed', error: errorMsg })
     }
   }
 
   // Print summary
   const screenshots = results.filter(r => r.status === 'screenshot')
-  const fallbacks = results.filter(r => r.status === 'fallback')
   const failed = results.filter(r => r.status === 'failed')
 
   console.log('\n=== SUMMARY ===')
   console.log(`Screenshots: ${screenshots.length}`)
-  console.log(`Fallbacks:   ${fallbacks.length}`)
-  if (fallbacks.length > 0) {
-    for (const f of fallbacks) {
-      console.log(`  - ${new URL(f.url).hostname} (${f.issue})`)
-    }
-  }
   console.log(`Failed:      ${failed.length}`)
   if (failed.length > 0) {
     for (const f of failed) {

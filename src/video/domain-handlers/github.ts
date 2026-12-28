@@ -4,6 +4,8 @@ import { log } from '@/utils/log.js'
 
 import type { DomainHandlerParams } from './types.js'
 
+import { DEVICE_SCALE_FACTOR } from '../constants.js'
+
 export async function extractOgImage(url: string): Promise<null | string> {
   try {
     const response = await fetch(url, {
@@ -55,8 +57,8 @@ export async function handleGithub(params: DomainHandlerParams): Promise<string>
           justify-content: center;
         }
         .og-image {
-          max-width: 1800px;
-          max-height: 1000px;
+          width: 1800px;
+          height: 1000px;
           object-fit: contain;
         }
       </style>
@@ -70,7 +72,7 @@ export async function handleGithub(params: DomainHandlerParams): Promise<string>
     const browser = await launchBrowser()
     try {
       const page = await browser.newPage()
-      await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 3 })
+      await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: DEVICE_SCALE_FACTOR })
       await page.setContent(html, { waitUntil: 'networkidle0' })
       await page.waitForFunction(
         () => {

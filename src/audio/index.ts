@@ -18,10 +18,13 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 const logger = childLogger('AUDIO')
-const silenceAudioPath = path.resolve(dirname, 'silence-1s.mp3')
+export const AUDIO_ASSETS_DIR = dirname
+export const SILENCE_AUDIO_PATH = path.resolve(dirname, 'silence-1s.mp3')
+export const OUTRO_ID = 'outro'
 
 const silenceAudioSegment: PodcastSegmentWithAudio = {
-  audioFilename: silenceAudioPath,
+  audioFilename: SILENCE_AUDIO_PATH,
+  storyId: 'silence',
   title: 'Silence',
   summary: 'Silence',
   isSilence: true,
@@ -33,12 +36,15 @@ type PodcastSegment = {
   summary: string
 }
 
-type PodcastSegmentWithAudio = { audioFilename: string; isSilence?: boolean } & Omit<
-  PodcastSegment,
-  'storyId'
->
+type PodcastSegmentWithAudio = { audioFilename: string; isSilence?: boolean } & PodcastSegment
 
-export type Chapter = { title: string; start: number; end: number }
+export type Chapter = {
+  audioFilename: string
+  storyId: string
+  title: string
+  start: number
+  end: number
+}
 
 export async function generateAudioFromText(
   storyData: (PodcastSegment | StoryDataAggregate)[],
@@ -58,6 +64,7 @@ export async function generateAudioFromText(
       })
       segments.push({
         audioFilename,
+        storyId: String(story.storyId),
         title: story.title,
         summary: story.summary as string,
       })
@@ -71,6 +78,7 @@ export async function generateAudioFromText(
   const isMonday = new Date().getDay() === 1
   segments.push({
     audioFilename: path.resolve(dirname, isMonday ? 'outro-with-github.mp3' : 'outro.mp3'),
+    storyId: OUTRO_ID,
     title: 'Outro',
     summary: isMonday ? podcastOutroWithGitHub : podcastOutro,
   })
@@ -213,6 +221,8 @@ function calculateChapters(segments: PodcastSegmentWithAudio[]): Promise<Chapter
         }
 
         chapters.push({
+          audioFilename: segments[i].audioFilename,
+          storyId: segments[i].storyId,
           title: segments[i].title,
           start: currentTime,
           end: currentTime + duration,
