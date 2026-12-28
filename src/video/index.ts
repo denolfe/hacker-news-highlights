@@ -1,4 +1,4 @@
-import { CACHE_DIR, OUTPUT_DIR } from '@/constants.js'
+import { CACHE_DIR, EPISODE_AUDIO_BITRATE, OUTPUT_DIR } from '@/constants.js'
 import { log } from '@/utils/log.js'
 import { bundle } from '@remotion/bundler'
 import { renderMedia, selectComposition } from '@remotion/renderer'
@@ -51,7 +51,7 @@ export async function renderVideo(params: {
   if (audioPath) {
     log.info('[VIDEO] Adding audio track...')
     execSync(
-      `ffmpeg -y -i "${VIDEO_NO_AUDIO}" -i "${audioPath}" -c:v copy -c:a aac -map 0:v:0 -map 1:a:0 "${VIDEO_OUTPUT}"`,
+      `ffmpeg -y -i "${VIDEO_NO_AUDIO}" -i "${audioPath}" -c:v copy -c:a aac -b:a ${EPISODE_AUDIO_BITRATE} -map 0:v:0 -map 1:a:0 "${VIDEO_OUTPUT}"`,
       { stdio: 'inherit' },
     )
     fs.unlinkSync(VIDEO_NO_AUDIO)

@@ -2,6 +2,7 @@ import type { StoryDataAggregate, TtsService } from '@/types.js'
 
 import {
   CACHE_DIR,
+  EPISODE_AUDIO_BITRATE,
   EPISODE_OUTPUT,
   PODCAST_NAME,
   podcastOutro,
@@ -129,7 +130,7 @@ export async function joinAudioFiles(
         logger.error('Error occurred:', err)
         reject(err)
       })
-      .audioBitrate('192k')
+      .audioBitrate(EPISODE_AUDIO_BITRATE)
       .mergeToFile(noChapterOutputFilename, CACHE_DIR)
   })
 
@@ -156,7 +157,7 @@ export async function joinAudioFiles(
       .audioCodec('copy')
       .outputOptions('-map_metadata', '1')
       .outputOptions('-metadata', `title=${PODCAST_NAME}`)
-      .audioBitrate('192k')
+      .audioBitrate(EPISODE_AUDIO_BITRATE)
       .save(outputFilename)
   })
 

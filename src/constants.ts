@@ -15,6 +15,9 @@ export const EPISODE_OUTPUT = path.resolve(OUTPUT_DIR, 'output.mp3')
 export const VIDEO_OUTPUT = path.resolve(OUTPUT_DIR, 'output.mp4')
 export const YOUTUBE_CHAPTERS_OUTPUT = path.resolve(OUTPUT_DIR, 'youtube-chapters.txt')
 
+/** Target for both the podcast MP3 and the audio track of the video */
+export const EPISODE_AUDIO_BITRATE = '192k'
+
 export const podcastOutro = `Thank you for joining us on another episode of the ${PODCAST_NAME}. Have a great day!`
 export const podcastOutroWithGitHub = `Thank you for joining us on another episode of the ${PODCAST_NAME}. If you have suggestions to improve the podcast, feel free to leave them on GitHub. Have a great day!`
 export const IMPERATIVE_PHRASES = [
