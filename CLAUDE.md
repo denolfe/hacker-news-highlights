@@ -164,6 +164,14 @@ Optional:
 
 See `.env.example` for template.
 
+## ElevenLabs Voice
+
+Settings are in `src/services.ts`. The `eleven_v4_turbo` model has limits that the API does not report as errors:
+
+- It ignores the `speed` voice setting, so `src/audio/changeTempo.ts` speeds up the audio with ffmpeg
+- It ignores `<break>` tags. Pauses come from punctuation and paragraphs
+- The outros (`src/audio/outro*.mp3`) are recordings. After a voice change, record them again with `--textToAudio`
+
 ## Pronunciation Adjustments
 
 TTS mispronunciations are fixed via pattern matching in `src/audio/adjustPronunciation.ts`. When adding new adjustments:

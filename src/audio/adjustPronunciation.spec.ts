@@ -179,6 +179,15 @@ describe('adjustPronunciation', () => {
   })
 
   test.each([
+    ['DeepSeek v4 point 1 1214 Flash', 'DeepSeek v4 point 1, 1214 Flash'],
+    ['DeepSeek v4.1 1214 Flash', 'DeepSeek v4-point-1, 1214 Flash'],
+    ['Linux 7 point 4 added', 'Linux 7 point 4 added'],
+    ['Linux 7 point 4 for 1000 users', 'Linux 7 point 4 for 1000 users'],
+  ])('separates a version from the build number after it: %s', (input, expected) => {
+    expect(adjustPronunciation(input)).toBe(expected)
+  })
+
+  test.each([
     ['at 100T/s.', 'at 100 tokens per second.'],
     ['at 100 T/s', 'at 100 tokens per second'],
     ['at 40t/s', 'at 40 tokens per second'],

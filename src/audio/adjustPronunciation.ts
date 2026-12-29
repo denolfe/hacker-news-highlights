@@ -120,6 +120,9 @@ function applyPronunciationRules(text: string): string {
         return match.replace(/\./g, '-point-')
       })
 
+      // Build number after a version (e.g., "v4 point 1 1214" -> "v4 point 1, 1214"), which TTS runs together
+      .replace(/(\bpoint[ -]\d+) (?=\d{4}\b)/g, '$1, ')
+
       // For words with a '.' followed by a comma, ElevenLabs pronounces the word 'comma'.
       // Replace all '.' with '-' to prevent this
       .replace(/(?<!\$)\b\w[\w|.]+(?=,)\b/g, match => match.replaceAll('.', '-'))
