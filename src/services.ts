@@ -17,7 +17,7 @@ export const getTtsService: () => TtsService = () => {
           '56AoDkrOh6qfVPDXZ7Pt', // Cassidy
           {
             // v4 models hold a long pause at "...", which separates the stories in the intro
-            text: text.replace(/(?:\.{3,}|…) +/g, '; '),
+            text: text.replace(/(?:\.{3,}|…) +/g, ', '),
             modelId: 'eleven_v4_turbo',
             outputFormat: 'mp3_44100_192',
             // Below full clone strength, v4 models read this voice noticeably higher and brighter
