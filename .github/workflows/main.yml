@@ -48,6 +48,9 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
+      - name: Setup FFmpeg
+        uses: ./.github/actions/setup-ffmpeg
+
       - name: Node setup
         uses: ./.github/actions/setup
         with:
@@ -62,3 +65,6 @@ jobs:
           key: ${{ github.sha }}-${{ github.run_number }}
 
       - run: pnpm test
+
+      - name: Test audio processing
+        run: pnpm test:content src/audio
