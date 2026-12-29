@@ -36,6 +36,19 @@ describe('getTtsService with ElevenLabs', () => {
     )
   })
 
+  it.each([
+    ['into fonts... a new age... and a launch.', 'into fonts; a new age; and a launch.'],
+    ['into fonts… and a launch.', 'into fonts; and a launch.'],
+    ['Title: Wait for it...\n\nSource: X.', 'Title: Wait for it...\n\nSource: X.'],
+  ])('shortens the pause of an ellipsis inside a line: %s', async (text, expected) => {
+    await getTtsService().convert(text)
+
+    expect(convert).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ text: expected }),
+    )
+  })
+
   it('returns the generated speech at a faster tempo', async () => {
     const audio = await getTtsService().convert('Title: M4 Max on Linux.')
 
