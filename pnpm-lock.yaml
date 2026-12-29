@@ -12,8 +12,8 @@ importers:
         specifier: ^3.0.124
         version: 3.0.124(zod@3.25.76)
       '@elevenlabs/elevenlabs-js':
-        specifier: ^2.58.0
-        version: 2.58.0
+        specifier: ^2.86.0
+        version: 2.86.0
       '@mozilla/readability':
         specifier: ^0.6.0
         version: 0.6.0
@@ -312,8 +312,8 @@ packages:
     resolution: {integrity: sha512-Vd/9EVDiu6PPJt9yAh6roZP6El1xHrdvIVGjyBsHR0RYwNHgL7FJPyIIW4fANJNG6FtyZfvlRPpFI4ZM/lubvw==}
     engines: {node: '>=18'}
 
-  '@elevenlabs/elevenlabs-js@2.58.0':
-    resolution: {integrity: sha512-RxEqyZlufgn3jK2Mo9tXSP5hgE+FWE5LyDVCqtSEy5+fDuN1Xc34rn7FbNfbiW5EcaLG3+jMHdxTpnDyn5dRoQ==}
+  '@elevenlabs/elevenlabs-js@2.86.0':
+    resolution: {integrity: sha512-lF31aFDkaJPFGvkdc/Y3sMExI9kkg6HP7Y9duwb7hYuG5mw/6d1rWmGrTUBqov6ZEs473yxyTQ4NcoGZgwj5Fg==}
     engines: {node: '>=18.0.0'}
 
   '@emnapi/core@1.11.3':
@@ -1956,9 +1956,6 @@ packages:
   combined-stream@1.0.8:
     resolution: {integrity: sha512-FQN4MRfuJeHf7cBbBMJFXhKSDq+2kAArBlmRBvcvFE5BB1HZKXtSFASDhdlz9zOYwxh8lDdnvmMOe/+5cdoEdg==}
     engines: {node: '>= 0.8'}
-
-  command-exists@1.2.9:
-    resolution: {integrity: sha512-LTQ/SGc+s0Xc0Fu5WaKnR0YiygZkm9eKFvyS+fRsU7/ZWFF8ykFM6Pc9aCVf1+xasOOZpO3BAVgVrKvsqKHV7w==}
 
   commander@13.1.0:
     resolution: {integrity: sha512-/rFeCpNJQbhSZjGVwO9RFV3xPqbnERS8MmIQzCtD/zl6gpJuV/bMLuN92oG3F7d8oDEHHRrujSXNUr8fpjntKw==}
@@ -4520,14 +4517,11 @@ snapshots:
 
   '@csstools/css-tokenizer@3.0.4': {}
 
-  '@elevenlabs/elevenlabs-js@2.58.0':
+  '@elevenlabs/elevenlabs-js@2.86.0':
     dependencies:
-      command-exists: 1.2.9
-      node-fetch: 2.7.0
-      ws: 8.19.0
+      ws: 8.23.0
     transitivePeerDependencies:
       - bufferutil
-      - encoding
       - utf-8-validate
 
   '@emnapi/core@1.11.3':
@@ -6323,8 +6317,6 @@ snapshots:
   combined-stream@1.0.8:
     dependencies:
       delayed-stream: 1.0.0
-
-  command-exists@1.2.9: {}
 
   commander@13.1.0: {}
 

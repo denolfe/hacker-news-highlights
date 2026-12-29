@@ -1,7 +1,11 @@
 import type { TtsService } from '@/types.js'
 
+import { changeTempo } from '@/audio/changeTempo.js'
 import { getElevenLabsClient, getOpenAI } from '@/clients.js'
 import { log } from '@/utils/log.js'
+
+/** v4 models speak slowly, and accept the `speed` voice setting without applying it */
+const ELEVENLABS_TEMPO = 1.1
 
 export const getTtsService: () => TtsService = () => {
   log.info(`Using voice service: ${process.env.VOICE_SERVICE || 'openai'}`)
@@ -13,11 +17,13 @@ export const getTtsService: () => TtsService = () => {
           '56AoDkrOh6qfVPDXZ7Pt', // Cassidy
           {
             text,
-            modelId: 'eleven_turbo_v2',
+            modelId: 'eleven_v4_turbo',
             outputFormat: 'mp3_44100_192',
+            // Below full clone strength, v4 models read this voice noticeably higher and brighter
+            voiceSettings: { stability: 0.5, similarityBoost: 0.75, cloneStrength: 1 },
           },
         )
-        return await streamToBuffer(audioStream)
+        return await changeTempo(await streamToBuffer(audioStream), ELEVENLABS_TEMPO)
       },
     }
   } else {
