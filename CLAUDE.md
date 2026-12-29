@@ -194,7 +194,10 @@ GitHub Actions workflow `generate-podcast.yml` runs daily. The only automatic tr
 2. Runs `pnpm start` with env vars from secrets
 3. Publishes episode automatically (CI env var triggers publish)
 4. Updates covered-stories cache for next run
-5. Uploads artifacts (output + cache) for debugging
+5. Renders the video in its own step with `--videoFrom .`, on scheduled releases or with the `video` option. A failed render fails the run, but the episode is already published and covered-stories is already saved
+6. Uploads artifacts: `output-and-cache` for debugging (7 days), `transcripts` (90 days), and `video` (14 days). The video goes to no other host
+
+Get the video of a run with `gh run download <run-id> -n video -D <dir>`.
 
 ### Manual Workflow Dispatch
 
@@ -202,7 +205,7 @@ The workflow can be triggered manually with these options:
 - **debug** - Enable debug mode
 - **voice_service** - Choose `openai` or `elevenlabs` (default: elevenlabs)
 - **skip_publish** - Skip publishing to podcast host (default: false; manual runs on `main` publish unless checked, other branches never publish)
-- **video** - Generate YouTube video (default: false for manual runs)
+- **video** - Generate the video artifact (default: false; runs with `scheduled_release` always generate it)
 - **scheduled_release** - Release via Transistor scheduled publish at 6:30am ET (default: false; the Pi trigger sets true)
 
 ## Video Generation
@@ -290,7 +293,7 @@ Test URLs and fixes documented in `scripts/test-screenshots.json`. Run `pnpm tes
 - Sentence times come from pauses in the finished audio, matched to sentence lengths. This works with both voice services and needs no timestamps from them.
 - The intro prompt asks for "..." between its three stories. `introScenes.ts` splits the text there, and spaces the stories evenly when the separators are missing.
 - The video has its own timeline, made from decoded audio lengths. Podcast chapter times come from MP3 headers and drift about 0.4 seconds over an episode.
-- When the episode is already published, a video failure is logged as a warning and the run succeeds, so that covered-stories is saved.
+- When one command publishes the episode and renders the video (`--publish --video`), a video failure is logged as a warning and the command succeeds. CI uses a separate step for the video, so a failure there is visible.
 
 ### Remotion Notes
 

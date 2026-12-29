@@ -22,7 +22,7 @@ on:
         default: 'false'
         type: boolean
       video:
-        description: 'Generate YouTube video'
+        description: 'Generate video artifact (scheduled releases always do)'
         required: false
         default: 'false'
         type: boolean
@@ -74,21 +74,15 @@ jobs:
 
       - name: Generate podcast
         run: |
-          ARGS=""
+          ARGS="--no-video"
           if [ "$SKIP_PUBLISH" = "true" ]; then
-            ARGS="--no-publish"
-          fi
-          if [ "$VIDEO" = "true" ]; then
-            ARGS="$ARGS --video"
-          else
-            ARGS="$ARGS --no-video"
+            ARGS="$ARGS --no-publish"
           fi
           echo "ARGS: '$ARGS'"
           pnpm start $ARGS
         env:
           # Only main publishes; manual runs on other branches never do
           SKIP_PUBLISH: ${{ github.ref != 'refs/heads/main' || github.event.inputs.skip_publish }}
-          VIDEO: ${{ github.event.inputs.video || 'false' }}
           SCHEDULED_RELEASE: ${{ inputs.scheduled_release }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ELEVEN_LABS_API_KEY: ${{ secrets.ELEVEN_LABS_API_KEY }}
@@ -96,6 +90,35 @@ jobs:
           # Use `elevenlabs` on main, else `openai`
           VOICE_SERVICE: ${{ github.event.inputs.voice_service || (github.ref == 'refs/heads/main' && 'elevenlabs' || 'openai') }}
           TRANSISTOR_API_KEY: ${{ secrets.TRANSISTOR_API_KEY }}
+
+      - name: Delete Previous Cache
+        if: ${{ steps.cache-restore.outputs.cache-hit }}
+        continue-on-error: true
+        run: |
+          gh extension install actions/gh-actions-cache
+          gh actions-cache delete "${{ env.COVERED_STORIES_CACHE_KEY }}" --confirm
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Cache cache/covered-stories for next run
+      - name: Cache covered-stories
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: ./cache/covered-stories
+          key: ${{ env.COVERED_STORIES_CACHE_KEY }}
+
+      # Runs after covered-stories is saved, so a failed or stuck render marks the run
+      # as failed without repeating stories in the next episode. episode.json is absent
+      # when the run exited early because today's episode already exists.
+      - name: Generate video
+        if: >-
+          (github.event.inputs.video == 'true' || github.event.inputs.scheduled_release == 'true')
+          && hashFiles('cache/episode.json') != ''
+        timeout-minutes: 45
+        run: pnpm start --videoFrom . --no-publish
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          DEBUG: ${{ github.event.inputs.debug }}
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
@@ -124,24 +147,8 @@ jobs:
         with:
           name: video
           path: output/*.mp4
-          retention-days: 1
+          retention-days: 14
           if-no-files-found: ignore
-
-      - name: Delete Previous Cache
-        if: ${{ steps.cache-restore.outputs.cache-hit }}
-        continue-on-error: true
-        run: |
-          gh extension install actions/gh-actions-cache
-          gh actions-cache delete "${{ env.COVERED_STORIES_CACHE_KEY }}" --confirm
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      # Cache cache/covered-stories for next run
-      - name: Cache covered-stories
-        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
-        with:
-          path: ./cache/covered-stories
-          key: ${{ env.COVERED_STORIES_CACHE_KEY }}
 
       - name: Episode report
         if: always()
