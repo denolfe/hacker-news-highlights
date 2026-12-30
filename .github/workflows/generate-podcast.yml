@@ -22,7 +22,7 @@ on:
         default: 'false'
         type: boolean
       video:
-        description: 'Generate video artifact (scheduled releases always do)'
+        description: 'Render the episode video (always rendered when scheduled_release is true)'
         required: false
         default: 'false'
         type: boolean
