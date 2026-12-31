@@ -12,7 +12,7 @@ import { promisify } from 'node:util'
 
 import type { StoryImage } from './types.js'
 
-import { isBlankImage } from './blankImage.js'
+import { isBlankImage, isMostlyEmptyImage } from './blankImage.js'
 import {
   MAX_PAGE_HEIGHT,
   PAGE_HEIGHT,
@@ -20,6 +20,12 @@ import {
   PANEL_WIDTH,
   VIEWPORT_HEIGHT,
 } from './constants.js'
+import {
+  findCoveredText,
+  hideCoveringLayers,
+  openShadowRoots,
+  settleLayout,
+} from './coveringLayers.js'
 import { getDomainHandler } from './domain-handlers/index.js'
 import { hideConsentBanners, hideDistractions } from './pageCleanup.js'
 import { isPdf, savePdfPages } from './pdfPages.js'
@@ -40,6 +46,9 @@ const execFileAsync = promisify(execFile)
 
 /** Pages load at the same time to save time; more would slow down each load */
 const CONCURRENT_CAPTURES = 3
+
+/** A few covered lines are normal, such as a label on a picture */
+const MAX_COVERED_LINES = 4
 
 /** Captures an image for each story, keyed by story ID. Stories without a usable page are left out. */
 export async function captureStoryImages(
@@ -131,8 +140,15 @@ export async function captureScreenshot(params: { url: string; storyId: string }
   const { url, storyId } = params
   return captureTallImage({
     filename: `screenshot-${storyId}.png`,
+    findProblem: async filepath => {
+      if (await isBlankImage(filepath)) {
+        return 'The captured page is blank'
+      }
+      return (await isMostlyEmptyImage(filepath)) ? 'The captured page is mostly empty' : null
+    },
     openPage: async page => {
       log.info(`[SCREENSHOT] Capturing: ${url}`)
+      await openShadowRoots(page)
       await loadUsablePage({ page, url })
 
       // Wait for article to render (JS-heavy sites)
@@ -146,15 +162,58 @@ export async function captureScreenshot(params: { url: string; storyId: string }
       const height = await loadLazyContent(page)
       // After the scroll, because some banners wait for the visitor to move
       await hideConsentBanners(page)
-      return height
+      return removePopups({ height, page, url })
     },
   })
+}
+
+/**
+ * Hides everything that covers the text of a page, and returns the height to capture.
+ * @throws when something still covers the text
+ */
+async function removePopups(params: { height: number; page: Page; url: string }): Promise<number> {
+  const { page, url } = params
+  let { height } = params
+
+  // The capture makes the window as high as the image, and some popups open only then
+  await setWindowHeight(page, height)
+  await wait(1500)
+  const first = await hideCoveringLayers(page)
+  if (first.isUnlocked && height < MAX_PAGE_HEIGHT) {
+    await setWindowHeight(page, PAGE_HEIGHT)
+    height = await loadLazyContent(page)
+    await setWindowHeight(page, height)
+  }
+  await wait(700)
+  const second = await hideCoveringLayers(page)
+  await wait(200)
+  const { hasModal, lineCount } = await findCoveredText(page)
+
+  // Sections that fill the window would stretch to the height of the image
+  await setWindowHeight(page, PAGE_HEIGHT)
+  await wait(500)
+  const third = await hideCoveringLayers(page)
+  await wait(200)
+  await settleLayout(page)
+
+  const hidden = [...first.hidden, ...second.hidden, ...third.hidden]
+  if (hidden.length > 0) {
+    log.info(`[SCREENSHOT] Hid on ${url}: ${hidden.join(', ')}`)
+  }
+  if (hasModal || lineCount > MAX_COVERED_LINES) {
+    throw new Error(
+      hasModal ? 'A popup is still open' : `Something covers ${lineCount} lines of text`,
+    )
+  }
+  return height
 }
 
 /** The name differs from a page capture, so that a later run tries the real page again. */
 async function captureStoryText(params: { page: string; storyId: string }): Promise<string> {
   return captureTallImage({
     filename: `screenshot-text-${params.storyId}.png`,
+    findProblem: async filepath =>
+      (await isBlankImage(filepath)) ? 'The captured page is blank' : null,
     openPage: async page => {
       await page.setContent(params.page, { waitUntil: 'load', timeout: 15000 })
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
@@ -180,28 +239,33 @@ async function capturePdf(params: { storyId: string; url: string }): Promise<str
   })
 }
 
-/** @param params.openPage - Loads the content and returns the height to capture */
+/**
+ * @param params.findProblem - Returns why the image is not usable, or null
+ * @param params.openPage - Loads the content and returns the height to capture
+ */
 async function captureTallImage(params: {
   filename: string
+  findProblem: (filepath: string) => Promise<null | string>
   openPage: (page: Page) => Promise<number>
 }): Promise<string> {
-  const { filename, openPage } = params
+  const { filename, findProblem, openPage } = params
   return getOrComputeFile(filename, async filepath => {
     const browser = await launchBrowser()
     try {
       const page = await browser.newPage()
-      await page.setViewport({
-        width: PAGE_WIDTH,
-        height: PAGE_HEIGHT,
-        deviceScaleFactor: PANEL_WIDTH / PAGE_WIDTH,
-      })
+      await setWindowHeight(page, PAGE_HEIGHT)
       const height = await openPage(page)
       await page.screenshot({
         path: filepath,
         type: 'png',
         clip: { x: 0, y: 0, width: PAGE_WIDTH, height },
       })
-      await rejectBlankImage(filepath)
+      const problem = await findProblem(filepath)
+      if (problem) {
+        // Otherwise the cache keeps the image
+        await fs.rm(filepath)
+        throw new Error(problem)
+      }
       log.info(`[SCREENSHOT] Saved: ${filename}`)
     } finally {
       await browser.close()
@@ -209,12 +273,12 @@ async function captureTallImage(params: {
   })
 }
 
-/** Deletes a blank image, so that the cache does not keep it. */
-async function rejectBlankImage(filepath: string): Promise<void> {
-  if (await isBlankImage(filepath)) {
-    await fs.rm(filepath)
-    throw new Error('The captured page is blank')
-  }
+async function setWindowHeight(page: Page, height: number): Promise<void> {
+  await page.setViewport({
+    width: PAGE_WIDTH,
+    height,
+    deviceScaleFactor: PANEL_WIDTH / PAGE_WIDTH,
+  })
 }
 
 /** Scrolls through the part of the page to capture, and returns its height. */
@@ -231,8 +295,12 @@ async function loadLazyContent(page: Page): Promise<number> {
     },
     { maxHeight: MAX_PAGE_HEIGHT, step: PAGE_HEIGHT },
   )
-  await new Promise(resolve => setTimeout(resolve, 500))
+  await wait(500)
   return Math.max(height, PAGE_HEIGHT)
+}
+
+async function wait(milliseconds: number): Promise<void> {
+  await new Promise(resolve => setTimeout(resolve, milliseconds))
 }
 
 /** Blurring in ffmpeg once is much faster than a CSS blur on every frame. */
