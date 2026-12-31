@@ -239,8 +239,9 @@ src/video/
 ├── screenshots.ts     # Chooses and captures the image of each story, with caching
 ├── storyPage.ts       # Remakes a page from the headline and text of a story
 ├── pdfPages.ts        # Renders the first pages of a PDF as one tall image
-├── pageCleanup.ts     # Hides ads, popups, and consent banners before a capture
-├── blankImage.ts      # Finds captures that show an empty page
+├── pageCleanup.ts     # Hides ads and known popups and consent banners before a capture
+├── coveringLayers.ts  # Finds and hides any popup that covers the text of a page
+├── blankImage.ts      # Finds captures that show an empty or mostly empty page
 ├── scroll.ts          # Page scroll position over time
 ├── domain-handlers/   # Images for YouTube, GitHub, and X instead of a page
 ├── composition.tsx    # Main Remotion composition
@@ -264,11 +265,24 @@ Uses puppeteer-extra with plugins for reliable screenshots:
 - **CSS injection**: Hides consent popups (OneTrust, CookieYes, Usercentrics, etc.)
 - **Consent banner search**: Hides floating boxes that mention cookies or privacy and have an accept or refuse button
 - **JS evaluation**: Collapses empty ad placeholders, hides shadow DOM elements
+- **Covering layers**: Hides floating layers that are painted above text or pictures, found with `elementsFromPoint()`. No list of names is needed. Popups in closed shadow roots are found too
+
+The order of the steps in `removePopups()` (`screenshots.ts`) matters:
+
+1. Make the window as high as the image, because some popups (Substack) open only when it grows
+2. Hide covering layers, then count the lines of text that are still covered
+3. Set the window back to 720 px, because sections that fill the window would stretch
+4. Hide closed panels that wait below the window, and turn off transitions, because the capture resizes the page
+
+The stealth evasion `iframe.contentWindow` is off (`src/browser/index.ts`). It returned the main window for inline frames, so font measuring scripts made whole pages 4000 px wide.
 
 A page capture fails when:
 - Page body text < 200 characters
-- The captured image is blank
+- The captured image is blank, or one empty stretch is more than 60% of its height
+- Something still covers 5 or more lines of text, or a modal is still open
 - The page is blocked or an HTTP error (`loadUsablePage()` in `src/browser/fetchContent.ts`, shared with content fetching)
+
+The episode report of each CI run lists the hidden layers and the rejected pages with the reason.
 
 Test URLs and fixes documented in `scripts/test-screenshots.json`. Run `pnpm test:screenshots` to verify.
 

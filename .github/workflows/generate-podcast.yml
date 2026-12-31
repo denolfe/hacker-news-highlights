@@ -115,7 +115,9 @@ jobs:
           (github.event.inputs.video == 'true' || github.event.inputs.scheduled_release == 'true')
           && hashFiles('cache/episode.json') != ''
         timeout-minutes: 45
-        run: pnpm start --videoFrom . --no-publish
+        # The bash shell setting makes the step fail when the command before the pipe fails
+        shell: bash
+        run: pnpm start --videoFrom . --no-publish | tee "$RUNNER_TEMP/video.log"
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           DEBUG: ${{ github.event.inputs.debug }}
@@ -192,5 +194,11 @@ jobs:
 
           section "Show notes" output/show-notes.txt
           section "YouTube chapters" output/youtube-chapters.txt collapsed fence
+          captures="$RUNNER_TEMP/captures.txt"
+          if [ -f "$RUNNER_TEMP/video.log" ]; then
+            grep -E '^(WARNING: )?\[SCREENSHOT\] (Hid on|No [a-z]+ image for)' "$RUNNER_TEMP/video.log" > "$captures" \
+              || echo "No hidden layers and no rejected pages" > "$captures"
+          fi
+          section "Page captures" "$captures" collapsed fence
           section "Transcript" output/transcript.txt collapsed
           section "Covered stories" cache/covered-stories collapsed fence
